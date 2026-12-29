@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>مهامي — مهام، مفكرة، جدول، مكتبة، وملف شخصي</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="icon" href="icon-192.png" />
+  <meta name="claude:search" content="مهامي: تطبيق عربي لإدارة المهام اليومية والملاحظات والجداول ومكتبة الكتب والأفلام والمسلسلات. قائمة مهام ومفكرة مع تخصيص للألوان ووضع ليلي ونسخ احتياطي." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'Tahoma', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --card-sub: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-sub: #1a2640;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --line: #24324d;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+    body {
+      margin: 0;
+      font-family: 'Cairo', Tahoma, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .surface {
+      background-color: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .surface-sub {
+      background-color: var(--card-sub);
+      border: 1px solid var(--line);
+    }
+
+    .input-base {
+      background-color: var(--card-sub);
+      border: 1px solid var(--line);
+      color: var(--text);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-base:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #ffffff;
+      transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.95;
+      box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.4);
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-lite {
+      background-color: var(--card-sub);
+      color: var(--text);
+      border: 1px solid var(--line);
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .btn-lite:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .accent-logo {
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      box-shadow: 0 8px 20px -6px var(--primary);
+    }
+
+    .accent-icon { color: var(--primary); }
+    .accent-badge { background-color: var(--primary-soft); color: var(--primary); }
+
+    .nav-tab {
+      color: var(--muted);
+      border-radius: 0.85rem;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab.active {
+      background-color: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .list-pill {
+      background-color: var(--card-sub);
+      color: var(--text);
+      border: 1px solid var(--line);
+      transition: all 0.2s ease;
+    }
+
+    .list-pill.active {
+      background-color: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+
+    .theme-chip {
+      border: 2px solid var(--line);
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .theme-chip:hover { transform: translateY(-1px); }
+
+    .tasks-split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+    @media (min-width: 640px) {
+      .tasks-split-grid { gap: 1rem; }
+    }
+
+    .note-indigo { border-top: 4px solid #6366f1; }
+    .note-emerald { border-top: 4px solid #10b981; }
+    .note-amber { border-top: 4px solid #f59e0b; }
+    .note-rose { border-top: 4px solid #f43f5e; }
+    .note-sky { border-top: 4px solid #0ea5e9; }
+
+    .sheet-table th, .sheet-table td {
+      border: 1px solid var(--line);
+      min-width: 120px;
+      padding: 0;
+    }
+    .sheet-table th input, .sheet-table td input {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .sheet-table th input {
+      font-weight: 700;
+      text-align: center;
+    }
+    .sheet-table th input:focus, .sheet-table td input:focus {
+      background-color: var(--primary-soft);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    /* واجهة جديدة: سماء تتغير مع وقت اليوم */
+    .hero { position: relative; overflow: hidden; border-radius: 1.75rem; padding: 1.25rem; color: #fff; min-height: 128px;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--sky); }
+    .hero::before { content: ""; position: absolute; width: 90px; height: 90px; border-radius: 50%; left: 34%; top: -28px; background: var(--orb); }
+    .hero::after { content: ""; position: absolute; inset: auto -10% -46px -10%; height: 80px; border-radius: 50%; background: rgba(255,255,255,.14); }
+    .hero > * { position: relative; z-index: 1; }
+    .hero h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.4; }
+    .ring { width: 86px; height: 86px; flex: none; border-radius: 50%; display: grid; place-items: center;
+      background: conic-gradient(#fff var(--pct, 0%), rgba(255,255,255,.25) 0); }
+    .ring span { width: 68px; height: 68px; border-radius: 50%; background: rgba(15,23,42,.55); display: grid; place-items: center; font-weight: 800; }
+    .surface { border-radius: 1.5rem; }
+    header.surface { border-radius: 0 0 1.5rem 1.5rem; }
+    #todoBox > div { border-inline-start: 5px solid #f59e0b; animation: pop .25s ease; }
+    #doneBox > div { border-inline-start: 5px solid #10b981; }
+    @keyframes pop { from { transform: scale(.96); opacity: .4; } }
+    .note-indigo { background: color-mix(in srgb, #6366f1 10%, var(--card)); }
+    .note-emerald { background: color-mix(in srgb, #10b981 10%, var(--card)); }
+    .note-amber { background: color-mix(in srgb, #f59e0b 12%, var(--card)); }
+    .note-rose { background: color-mix(in srgb, #f43f5e 10%, var(--card)); }
+    .note-sky { background: color-mix(in srgb, #0ea5e9 10%, var(--card)); }
+    @media (max-width: 639px) {
+      
+      #toast { bottom: 100px; white-space: nowrap; }
+    }
+    .hero { min-height: 0; padding: .75rem 1rem; border-radius: 1.25rem; }
+    .hero h2 { font-size: 1.15rem; }
+    .hero::before { width: 56px; height: 56px; top: -22px; }
+    .ring { width: 58px; height: 58px; }
+    .ring span { width: 46px; height: 46px; font-size: .75rem; }
+    .sheet-table th, .sheet-table td { vertical-align: top; min-width: 140px; }
+    .sheet-table textarea { display: block; width: 100%; background: transparent; color: var(--text); border: 0; outline: 0; resize: none;
+      overflow: hidden; padding: 10px 12px; font: inherit; font-size: .9rem; line-height: 1.7; overflow-wrap: anywhere; }
+    .sheet-table th textarea { font-weight: 700; text-align: center; }
+    .sheet-table textarea:focus { background: var(--primary-soft); }
+    /* القائمة ثابتة أسفل الشاشة والمحتوى يتحرك فوقها */
+    html, body { height: 100%; overflow: hidden; }
+    body { min-height: 0 !important; height: 100%; }
+    #scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    #bottomNav { flex: none; display: flex; gap: 4px; margin: 6px 10px 8px; padding: 6px; background: var(--card);
+      border: 1px solid var(--line); border-radius: 1.5rem; box-shadow: 0 -4px 20px rgba(0,0,0,.1); }
+    #bottomNav .nav-tab { flex: 1; flex-direction: column; gap: 0; padding: 6px 4px; }
+    #bottomNav .nav-tab span:first-child { font-size: 1.15rem; }
+    #bottomNav .nav-tab.active { background: var(--primary); color: #fff; }
+    .grip { touch-action: none; cursor: grab; user-select: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 4px 6px; }
+    .sortable-ghost { opacity: .35; }
+    .sheet-table th.gripcol, .sheet-table td.gripcol { min-width: 36px; width: 36px; text-align: center; vertical-align: middle; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    #headerSub { display: none; }
+    header { position: relative; z-index: 30; }
+    #topMenu { position: absolute; inset-inline-end: 12px; top: calc(100% - 6px); width: 220px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    #topMenu[hidden] { display: none; }
+    #topMenu button { display: flex; width: 100%; max-width: none; justify-content: flex-start; gap: 10px; padding: 10px 12px; }
+    #topMenu button span { display: inline !important; }
+    #menuBtn { flex: none; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- الهيدر العلوي -->
+  <div id="scroller">
+  <header class="surface border-b rounded-b-2xl">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl accent-logo text-white flex items-center justify-center font-extrabold text-xl">
+            ✓
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold leading-tight">مهامي</h1>
+            <p class="text-[11px] sm:text-xs" style="color: var(--muted);" id="headerSub">مساحة عملك اليومية المتكاملة</p>
+            <p class="text-[10px] font-bold" style="color: var(--muted);" id="syncState" hidden>📱 محفوظ على هذا الجهاز</p>
+          </div>
+        </div>
+
+        <button id="menuBtn" class="btn-lite px-3 py-2 rounded-xl text-xl leading-none" aria-label="القائمة" aria-expanded="false">☰</button>
+        <div id="topMenu" class="surface" hidden>
+          <button id="openProfileBtn" class="btn-lite px-2.5 sm:px-3 py-1.5 rounded-xl text-sm font-semibold flex items-center gap-2 max-w-[170px]" title="الملف الشخصي وحساب المستخدم">
+            <div id="headerAvatar" class="w-7 h-7 rounded-full accent-logo text-white text-xs font-bold flex items-center justify-center overflow-hidden shrink-0">؟</div>
+            <span id="headerUserName" class="truncate text-xs sm:text-sm font-bold hidden sm:inline">زائر</span>
+          </button>
+
+          <button id="openAppearanceBtn" class="btn-lite p-2 sm:px-3 sm:py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5" title="تخصيص الألوان والمظهر">
+            <span>🎨</span>
+            <span class="hidden md:inline">المظهر</span>
+          </button>
+
+          <button id="openBackupBtn" class="btn-lite p-2 sm:px-3 sm:py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5" title="النسخ الاحتياطي">
+            <svg class="w-4 h-4 accent-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span class="hidden md:inline">نسخ</span>
+          </button>
+
+          <button id="themeBtn" class="btn-lite p-2 sm:px-3 sm:py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5" title="تبديل الوضع الليلي/النهاري">
+            <span id="themeIcon">🌙</span>
+            <span id="themeLabel" class="hidden md:inline">ليلي</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5">
+
+
+    <div class="hero" id="hero">
+      <div>
+        <p class="text-xs font-semibold" id="heroDate" style="white-space: pre-line;"></p>
+        <h2 id="heroHello"></h2>
+        <p class="text-sm font-semibold" id="heroLine"></p>
+      </div>
+      <div class="ring" id="heroRing"><span id="heroPct">0%</span></div>
+    </div>
+
+    <!-- ==================== قسم المهام ==================== -->
+    <section id="section-tasks" class="space-y-4">
+      <div class="surface rounded-2xl p-3.5 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold" id="activeListTitle">قائمة: اليومية</h2>
+            <p class="text-xs" style="color: var(--muted);">رتّب يومك خطوةً خطوة</p>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="addListBtn" class="btn-lite px-2.5 py-1.5 rounded-xl text-xs font-bold">+ قائمة</button>
+            <button id="renameListBtn" class="btn-lite px-2.5 py-1.5 rounded-xl text-xs font-semibold">إعادة تسمية</button>
+            <button id="deleteListBtn" class="btn-lite px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-500">حذف</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1.5" style="color: var(--muted);">
+            <span>نسبة الإنجاز</span>
+            <span id="progressText">0 / 0 (0%)</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full overflow-hidden surface-sub">
+            <div id="progressFill" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--green);"></div>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="taskInput" type="text" placeholder="ما الذي تنوي إنجازه؟" class="input-base flex-1 rounded-xl px-3.5 py-2.5 text-sm sm:text-base" />
+          <button id="addTaskBtn" class="btn-primary px-4 sm:px-6 py-2.5 rounded-xl text-sm font-bold shrink-0">إضافة</button>
+        </div>
+
+        <div id="listsBar" class="flex gap-2 overflow-x-auto pb-1"></div>
+      </div>
+
+      <div class="tasks-split-grid">
+        <div class="surface rounded-2xl p-2.5 sm:p-4 min-h-[45vh] flex flex-col">
+          <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b" style="border-color: var(--line);">
+            <h3 class="text-xs sm:text-base font-extrabold flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>
+              <span>في الانتظار</span>
+            </h3>
+            <span id="todoNum" class="text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full accent-badge">0</span>
+          </div>
+          <div id="todoBox" class="space-y-2 flex-1"></div>
+        </div>
+
+        <div class="surface rounded-2xl p-2.5 sm:p-4 min-h-[45vh] flex flex-col">
+          <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b" style="border-color: var(--line);">
+            <h3 class="text-xs sm:text-base font-extrabold flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+              <span>أُنجزت</span>
+            </h3>
+            <span id="doneNum" class="text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600">0</span>
+          </div>
+          <div id="doneBox" class="space-y-2 flex-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== قسم المفكرة ==================== -->
+    <section id="section-notes" class="hidden space-y-4">
+      <div class="surface rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold">المفكرة الشخصية</h2>
+            <p class="text-xs" style="color: var(--muted);">دوّن أفكارك، التذكيرات، والروابط المهمة وثبّتها لتعود إليها عند الحاجة</p>
+          </div>
+          <button id="openNoteModalBtn" class="btn-primary px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
+            <span>+ ملاحظة جديدة</span>
+          </button>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="noteSearch" type="text" placeholder="ابحث في الملاحظات أو الوسوم..." class="input-base flex-1 rounded-xl px-3.5 py-2.5 text-sm" />
+          <div class="flex gap-1.5">
+            <button id="noteFilterAll" class="list-pill active px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">الكل</button>
+            <button id="noteFilterPinned" class="list-pill px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">📌 المثبتة</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="notesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== قسم الجدول ==================== -->
+    <section id="section-tables" class="hidden space-y-4">
+      <div class="surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold">الجدول المبسط</h2>
+            <p class="text-xs" style="color: var(--muted);">أنشئ جداول متعددة، عدّل أي خلية مباشرة مع حفظ تلقائي، أو صدّر إلى CSV</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="newTableBtn" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-bold">+ جدول جديد</button>
+            <button id="renameTableBtn" class="btn-lite px-3 py-1.5 rounded-xl text-xs font-semibold">تسمية</button>
+            <button id="deleteTableBtn" class="btn-lite px-3 py-1.5 rounded-xl text-xs font-semibold text-red-500">حذف الجدول</button>
+            <button id="exportCsvBtn" class="btn-lite px-3 py-1.5 rounded-xl text-xs font-semibold">⬇ CSV</button>
+          </div>
+        </div>
+
+        <div id="tablesTabsBar" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span id="activeTableMeta" class="text-xs font-semibold" style="color: var(--muted);"></span>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="addRowBtn" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-bold">+ صف</button>
+            <button id="removeRowBtn" class="btn-lite px-3 py-1.5 rounded-xl text-xs font-semibold">- صف</button>
+            <button id="addColBtn" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-bold">+ عمود</button>
+            <button id="removeColBtn" class="btn-lite px-3 py-1.5 rounded-xl text-xs font-semibold">- عمود</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border" style="border-color: var(--line);">
+          <table class="sheet-table w-full border-collapse">
+            <thead id="tableHead" class="surface-sub"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== قسم المكتبة ==================== -->
+    <section id="section-library" class="hidden space-y-4">
+      <div class="surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold">مكتبتي</h2>
+            <p class="text-xs" style="color: var(--muted);">أقسام منظمة للكتب، الأفلام، والمسلسلات مع تتبع التقدم والتقييم</p>
+          </div>
+          <button id="openLibModalBtn" class="btn-primary px-4 py-2 rounded-xl text-sm font-bold">+ إضافة عمل</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="surface-sub rounded-xl p-3 text-center">
+            <div class="text-xs font-semibold" style="color: var(--muted);">📚 الكتب</div>
+            <div id="libCountBooks" class="text-lg font-extrabold mt-0.5">0</div>
+          </div>
+          <div class="surface-sub rounded-xl p-3 text-center">
+            <div class="text-xs font-semibold" style="color: var(--muted);">🎬 الأفلام</div>
+            <div id="libCountMovies" class="text-lg font-extrabold mt-0.5">0</div>
+          </div>
+          <div class="surface-sub rounded-xl p-3 text-center">
+            <div class="text-xs font-semibold" style="color: var(--muted);">📺 المسلسلات</div>
+            <div id="libCountSeries" class="text-lg font-extrabold mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="libSearch" type="text" placeholder="ابحث في المكتبة..." class="input-base flex-1 rounded-xl px-3.5 py-2 text-sm" />
+          <div class="flex gap-1.5 overflow-x-auto">
+            <button data-libfilter="all" id="libFilter-all" class="list-pill active px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">الكل</button>
+            <button data-libfilter="book" id="libFilter-book" class="list-pill px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">📚 كتب</button>
+            <button data-libfilter="movie" id="libFilter-movie" class="list-pill px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">🎬 أفلام</button>
+            <button data-libfilter="series" id="libFilter-series" class="list-pill px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">📺 مسلسلات</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="libraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+  </div>
+
+
+      <nav id="bottomNav">
+        <button data-section="tasks" id="tab-tasks" class="nav-tab active flex-1 sm:flex-none px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>✓</span>
+          <span>المهام</span>
+        </button>
+        <button data-section="notes" id="tab-notes" class="nav-tab flex-1 sm:flex-none px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>📝</span>
+          <span>المفكرة</span>
+        </button>
+        <button data-section="tables" id="tab-tables" class="nav-tab flex-1 sm:flex-none px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>📊</span>
+          <span>الجدول</span>
+        </button>
+        <button data-section="library" id="tab-library" class="nav-tab flex-1 sm:flex-none px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>📚</span>
+          <span>المكتبة</span>
+        </button>
+      </nav>
+
+  <!-- ==================== النوافذ المنبثقة ==================== -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 modal-backdrop">
+    <div class="surface w-full max-w-lg rounded-3xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--line);">
+        <h3 class="text-lg font-extrabold">👤 الملف الشخصي والحساب</h3>
+        <button data-close="profileModal" class="btn-lite w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl surface-sub">
+        <div id="profileAvatarPreview" class="w-20 h-20 rounded-full accent-logo text-white text-3xl font-extrabold flex items-center justify-center overflow-hidden shrink-0 border-4 border-white shadow">؟</div>
+        <div class="flex-1 text-center sm:text-right space-y-2 w-full">
+          <div class="font-bold text-base" id="profilePreviewName">زائر</div>
+          <div class="text-xs break-all" style="color: var(--muted);">تُحفظ بياناتك تلقائياً</div>
+          <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
+            <label class="btn-lite px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">
+              📷 رفع صورة
+              <input id="avatarFileInput" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="clearAvatarBtn" class="btn-lite px-3 py-1.5 rounded-xl text-xs font-semibold text-red-500">إزالة الصورة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">الاسم الكامل</label>
+          <input id="profName" type="text" placeholder="مثال: أحمد محمد" class="input-base w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">البريد الإلكتروني</label>
+          <input id="profEmail" type="email" dir="ltr" placeholder="name@example.com" class="input-base w-full rounded-xl px-3.5 py-2.5 text-sm text-right" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">رابط صورة شخصية (اختياري)</label>
+          <input id="profAvatarUrl" type="url" dir="ltr" placeholder="https://..." class="input-base w-full rounded-xl px-3.5 py-2.5 text-sm text-right" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">نبذة / بيانات شخصية</label>
+          <textarea id="profBio" rows="2" placeholder="اكتب نبذة قصيرة أو أهدافك..." class="input-base w-full rounded-xl px-3.5 py-2 text-sm resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="grid gap-2 pt-1">
+        <button id="saveProfileBtn" class="btn-primary py-2.5 rounded-xl text-sm font-bold">💾 حفظ</button>
+      </div>
+
+      <div class="pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--line);">
+        <span class="text-xs" style="color: var(--muted);" id="activeAccountBadge">حساب محلي</span>
+        <button id="signOutBtn" class="text-xs font-bold text-red-500 hover:underline px-2 py-1">تسجيل الخروج</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="appearanceModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-md rounded-3xl p-5 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--line);">
+        <h3 class="text-lg font-extrabold">🎨 تخصيص الألوان والمظهر</h3>
+        <button data-close="appearanceModal" class="btn-lite w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold mb-2">اختر طابعك</label>
+        <div class="flex flex-wrap gap-2" id="moodBar"></div>
+        <div class="flex items-center justify-between mt-3 gap-2">
+          <span class="text-xs font-semibold">ضبط التاريخ الهجري</span>
+          <select id="hijriAdjust" class="input-base rounded-xl px-3 py-1.5 text-xs">
+            <option value="-1">ناقص يوم</option><option value="0">كما هو</option><option value="1">زائد يوم</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold mb-2">ألوان الأيقونات والأزرار</label>
+        <div class="grid grid-cols-5 gap-2">
+          <button data-accent="#4f46e5,#4338ca" class="theme-chip h-10 rounded-xl" style="background:#4f46e5"></button>
+          <button data-accent="#0ea5e9,#0284c7" class="theme-chip h-10 rounded-xl" style="background:#0ea5e9"></button>
+          <button data-accent="#10b981,#059669" class="theme-chip h-10 rounded-xl" style="background:#10b981"></button>
+          <button data-accent="#f59e0b,#d97706" class="theme-chip h-10 rounded-xl" style="background:#f59e0b"></button>
+          <button data-accent="#e11d48,#be123c" class="theme-chip h-10 rounded-xl" style="background:#e11d48"></button>
+        </div>
+        <div class="flex items-center justify-between mt-3">
+          <span class="text-xs font-semibold">لون مخصص:</span>
+          <input id="customAccentPicker" type="color" value="#4f46e5" class="w-10 h-8 rounded cursor-pointer border-0 bg-transparent" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold mb-2">ألوان الخلفية</label>
+        <div class="grid grid-cols-4 gap-2">
+          <button data-bg="#f4f6fb" class="theme-chip h-10 rounded-xl" style="background:#f4f6fb"></button>
+          <button data-bg="#f0fdf4" class="theme-chip h-10 rounded-xl" style="background:#f0fdf4"></button>
+          <button data-bg="#fefce8" class="theme-chip h-10 rounded-xl" style="background:#fefce8"></button>
+          <button data-bg="#fdf2f8" class="theme-chip h-10 rounded-xl" style="background:#fdf2f8"></button>
+        </div>
+        <div class="flex items-center justify-between mt-3">
+          <span class="text-xs font-semibold">خلفية مخصصة:</span>
+          <input id="customBgPicker" type="color" value="#f4f6fb" class="w-10 h-8 rounded cursor-pointer border-0 bg-transparent" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button id="resetAppearanceBtn" class="btn-lite flex-1 py-2.5 rounded-xl text-sm font-bold">استعادة الافتراضي</button>
+        <button data-close="appearanceModal" class="btn-primary flex-1 py-2.5 rounded-xl text-sm font-bold">تم</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b" style="border-color: var(--line);">
+        <h3 class="text-lg font-extrabold">النسخ الاحتياطي</h3>
+        <button data-close="backupModal" class="btn-lite w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+      <p class="text-xs" style="color: var(--muted);">صدّر جميع بياناتك كملف JSON أو استورد نسخة سابقة.</p>
+      <div class="space-y-2">
+        <button id="exportBackupBtn" class="btn-primary w-full py-2.5 rounded-xl text-sm font-bold">⬇ تصدير نسخة JSON</button>
+        <button id="importBackupTriggerBtn" class="btn-lite w-full py-2.5 rounded-xl text-sm font-bold">⬆ استيراد نسخة JSON</button>
+        <input id="fileIn" type="file" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <div id="listModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <h3 id="listModalTitle" class="text-base font-extrabold">قائمة جديدة</h3>
+      <input id="listModalInput" type="text" placeholder="الاسم..." class="input-base w-full rounded-xl px-3.5 py-2.5 text-sm" />
+      <div class="flex gap-2">
+        <button id="submitListModalBtn" class="btn-primary flex-1 py-2 rounded-xl text-sm font-bold">حفظ</button>
+        <button data-close="listModal" class="btn-lite flex-1 py-2 rounded-xl text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="noteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-md rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <h3 id="noteModalTitle" class="text-base font-extrabold">ملاحظة جديدة</h3>
+      <input id="noteTitleInput" type="text" placeholder="عنوان الملاحظة" class="input-base w-full rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+      <textarea id="noteBodyInput" rows="4" placeholder="اكتب ما تريد تذكره عند الحاجة..." class="input-base w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"></textarea>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-bold mb-1">وسم / تصنيف</label>
+          <input id="noteTagInput" type="text" placeholder="مثال: عمل، فكرة" class="input-base w-full rounded-xl px-3 py-2 text-sm" />
+        </div>
+        </div>
+      <div class="surface-sub rounded-2xl p-3 space-y-2">
+        <div class="text-xs font-bold">⏰ ذكّرني (اختياري)</div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-xs font-semibold">اليوم<input id="noteRemDate" type="date" class="input-base w-full rounded-xl px-3 py-2 text-sm mt-1" /></label>
+          <label class="text-xs font-semibold">الساعة<input id="noteRemTime" type="time" class="input-base w-full rounded-xl px-3 py-2 text-sm mt-1" /></label>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold">اللون:</span>
+          <button data-notecolor="indigo" class="w-6 h-6 rounded-full bg-indigo-500 border-2 border-white shadow"></button>
+          <button data-notecolor="emerald" class="w-6 h-6 rounded-full bg-emerald-500 border-2 border-white shadow"></button>
+          <button data-notecolor="amber" class="w-6 h-6 rounded-full bg-amber-500 border-2 border-white shadow"></button>
+          <button data-notecolor="rose" class="w-6 h-6 rounded-full bg-rose-500 border-2 border-white shadow"></button>
+          <button data-notecolor="sky" class="w-6 h-6 rounded-full bg-sky-500 border-2 border-white shadow"></button>
+        </div>
+        <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+          <input id="notePinnedInput" type="checkbox" class="rounded" />
+          <span>📌 تثبيت</span>
+        </label>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button id="saveNoteBtn" class="btn-primary flex-1 py-2.5 rounded-xl text-sm font-bold">حفظ</button>
+        <button data-close="noteModal" class="btn-lite flex-1 py-2.5 rounded-xl text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="libraryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-md rounded-3xl p-5 space-y-3">
+      <h3 id="libModalTitle" class="text-base font-extrabold">إضافة عمل للمكتبة</h3>
+      <input id="libTitle" type="text" placeholder="اسم الكتاب / الفيلم / المسلسل" class="input-base w-full rounded-xl px-3.5 py-2.5 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="libType" class="input-base w-full rounded-xl px-3 py-2.5 text-sm">
+          <option value="book">📚 كتاب</option>
+          <option value="movie">🎬 فيلم</option>
+          <option value="series">📺 مسلسل</option>
+        </select>
+        <select id="libStatus" class="input-base w-full rounded-xl px-3 py-2.5 text-sm">
+          <option value="watching">قيد المتابعة</option>
+          <option value="completed">مكتمل</option>
+          <option value="planned">قائمة الانتظار</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-bold mb-1">المنجز</label>
+          <input id="libCurrent" type="number" min="0" value="0" class="input-base w-full rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">الإجمالي</label>
+          <input id="libTotal" type="number" min="1" value="100" class="input-base w-full rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">التقييم (1 إلى 5)</label>
+        <select id="libRating" class="input-base w-full rounded-xl px-3 py-2 text-sm">
+          <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+          <option value="4">⭐⭐⭐⭐ (4)</option>
+          <option value="3" selected>⭐⭐⭐ (3)</option>
+          <option value="2">⭐⭐ (2)</option>
+          <option value="1">⭐ (1)</option>
+        </select>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button id="saveLibraryItemBtn" class="btn-primary flex-1 py-2.5 rounded-xl text-sm font-bold">حفظ</button>
+        <button data-close="libraryModal" class="btn-lite flex-1 py-2.5 rounded-xl text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-xs rounded-3xl p-5 space-y-4 text-center">
+      <h3 class="text-base font-extrabold">تأكيد الحذف</h3>
+      <p id="confirmText" class="text-xs" style="color: var(--muted);">هل أنت متأكد من الحذف؟</p>
+      <div class="flex gap-2">
+        <button id="confirmYesBtn" class="flex-1 py-2 rounded-xl text-sm font-bold text-white bg-red-600">حذف</button>
+        <button data-close="confirmModal" class="btn-lite flex-1 py-2 rounded-xl text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="reminderModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-xs rounded-3xl p-5 space-y-3 text-center">
+      <div class="text-4xl">⏰</div>
+      <h3 id="reminderTitle" class="text-base font-extrabold"></h3>
+      <p id="reminderBody" class="text-sm whitespace-pre-wrap"></p>
+      <button data-close="reminderModal" class="btn-primary w-full py-2.5 rounded-xl text-sm font-bold">تم، جزاك الله خيراً</button>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-2xl text-sm font-bold text-white bg-slate-900 shadow-xl transition-all duration-200 opacity-0 pointer-events-none"></div>
+
+  <script>
+    const KEY = 'mahami_pro_v3';
+
+    function defaultData() {
+      return {
+        theme: 'light',
+        appearance: { primary: '#4f46e5', primaryHover: '#4338ca', bgLight: '#f4f6fb' },
+        profile: { name: '', email: '', avatar: '', bio: '' },
+        activeList: 'main',
+        lists: [{ id: 'main', name: 'اليومية', todo: ['مراجعة المهام اليومية'], done: [] }],
+        notes: [
+          { id: 'n_1', title: 'فكرة سريعة للمشروع', body: 'تجهيز ملخص أسبوعي وترتيب الأولويات قبل يوم الأحد.', tag: 'أفكار', reminder: '', color: 'indigo', pinned: true }
+        ],
+        activeTable: 't_1',
+        tables: [
+          {
+            id: 't_1',
+            name: 'جدول أسبوعي',
+            headers: ['اليوم', 'المهمة / الموعد', 'ملاحظات'],
+            rows: [['السبت', 'تخطيط الأسبوع', 'أولوية عالية'], ['الأحد', '', ''], ['الاثنين', '', '']]
+          }
+        ],
+        library: [
+          { id: 'lib_1', title: 'العادات الذرية', type: 'book', status: 'watching', current: 120, total: 300, rating: 5 },
+          { id: 'lib_2', title: 'Interstellar', type: 'movie', status: 'completed', current: 1, total: 1, rating: 5 },
+          { id: 'lib_3', title: 'Dark', type: 'series', status: 'watching', current: 14, total: 26, rating: 4 }
+        ]
+      };
+    }
+
+    let db = null;
+    try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
+    if (!db || !db.lists) db = defaultData();
+    if (!db.profile) db.profile = { name: '', email: '', avatar: '', bio: '' };
+    if (!db.appearance) db.appearance = { primary: '#4f46e5', primaryHover: '#4338ca', bgLight: '#f4f6fb' };
+    if (!Array.isArray(db.notes)) db.notes = [];
+    if (!Array.isArray(db.tables) || !db.tables.length) {
+      db.tables = [{ id: 't_1', name: 'جدول أسبوعي', headers: ['العمود 1', 'العمود 2'], rows: [['', '']] }];
+      db.activeTable = 't_1';
+    }
+    if (!Array.isArray(db.library)) db.library = [];
+
+    let listModalMode = 'add';
+    let tableModalMode = 'add';
+    let editingNoteId = null;
+    let currentNoteColor = 'indigo';
+    let noteFilter = 'all';
+    let editingLibId = null;
+    let libFilter = 'all';
+    let tempAvatar = '';
+    let pendingConfirmCb = null;
+    let tableSubmit = null;
+
+    function notify(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(notify._t);
+      notify._t = setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2200);
+    }
+
+    async function saveFile(filename, data) {
+      try {
+        const d = window.claude && await window.claude.use('downloads');
+        if (d) { await d.save({ filename, data }); return notify('تم التصدير'); }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([data]));
+        a.download = filename;
+        a.click();
+      } catch (e) { notify('لم يتم حفظ الملف'); }
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function save(skipDraw) {
+      db.updatedAt = Date.now();
+      try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+      schedulePush();
+      if (!skipDraw) drawAll();
+    }
+
+    // ========== الحفظ السحابي التلقائي ==========
+    let cloudRef = null, cloudReady = false, pushTimer = null, pushing = false, dirty = false;
+    const SYNCED = KEY + '_synced';
+
+    function syncStatus(text) {
+      const el = document.getElementById('syncState');
+      el.textContent = text;
+      el.hidden = !text.startsWith('⚠️'); // لا يظهر إلا عند وجود مشكلة
+    }
+
+    function schedulePush() {
+      dirty = true;
+      if (!cloudReady) return;
+      syncStatus('⏳ جارٍ الحفظ...');
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(push, 1200);
+    }
+
+    async function push() {
+      if (!cloudReady || pushing || !dirty) return;
+      pushing = true;
+      dirty = false;
+      try {
+        await cloudRef.set({ payload: JSON.stringify(db), updatedAt: db.updatedAt || Date.now() });
+        localStorage.setItem(SYNCED, '1');
+        if (!dirty) syncStatus('☁️ محفوظ سحابياً');
+      } catch (e) {
+        dirty = true;
+        syncStatus('⚠️ لم يُحفظ سحابياً');
+        pushing = false;
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(push, 15000);
+        return;
+      }
+      pushing = false;
+      if (dirty) schedulePush();
+    }
+
+    async function startCloud() {
+      const local = () => syncStatus('📱 محفوظ على هذا الجهاز فقط');
+      try {
+        if (!window.claude) return local();
+        const [store, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+        const uid = user && await user.id();
+        if (!store || !uid) return local();
+        cloudRef = store.doc('data/users/' + uid + '/app');
+        const hadLocal = localStorage.getItem(KEY) !== null;
+        const slow = setTimeout(() => syncStatus('⚠️ تعذر الوصول للسحابة'), 10000);
+        cloudRef.onSnapshot(snap => {
+          if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+          clearTimeout(slow);
+          const first = !cloudReady;
+          cloudReady = true;
+          if (!snap.exists) {
+            if (first && (hadLocal || dirty)) { dirty = true; push(); }
+            else syncStatus('☁️ الحفظ السحابي جاهز');
+            return;
+          }
+          const remote = snap.data();
+          const synced = localStorage.getItem(SYNCED);
+          if (!synced || remote.updatedAt > (db.updatedAt || 0)) {
+            // جهاز جديد أو نسخة أحدث من جهاز آخر
+            if (!synced && hadLocal) localStorage.setItem(KEY + '_before_sync', JSON.stringify(db));
+            db = Object.assign(defaultData(), JSON.parse(remote.payload));
+            dirty = false;
+            localStorage.setItem(KEY, JSON.stringify(db));
+            localStorage.setItem(SYNCED, '1');
+            drawAll();
+            syncStatus('☁️ محفوظ سحابياً');
+          } else if ((db.updatedAt || 0) > remote.updatedAt) {
+            dirty = true;
+            push();
+          } else syncStatus('☁️ محفوظ سحابياً');
+        }, () => { clearTimeout(slow); local(); });
+      } catch (e) { local(); }
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function askConfirm(text, cb) {
+      document.getElementById('confirmText').textContent = text;
+      pendingConfirmCb = cb;
+      openModal('confirmModal');
+    }
+
+    function switchSection(sec) {
+      ['tasks', 'notes', 'tables', 'library'].forEach(s => {
+        document.getElementById('section-' + s).classList.toggle('hidden', s !== sec);
+        document.getElementById('tab-' + s).classList.toggle('active', s === sec);
+      });
+      if (sec === 'tables') fitCells();
+      // الترحيب في واجهة المهام فقط
+      document.getElementById('hero').style.display = document.querySelector('#bottomNav .nav-tab').classList.contains('active') ? '' : 'none';
+      document.getElementById('scroller').scrollTop = 0;
+    }
+
+    function applyAppearanceVars() {
+      document.documentElement.setAttribute('data-theme', db.theme);
+      document.documentElement.style.setProperty('--primary', db.appearance.primary || '#4f46e5');
+      document.documentElement.style.setProperty('--primary-hover', db.appearance.primaryHover || '#4338ca');
+      if (db.theme === 'light') {
+        document.documentElement.style.setProperty('--bg', db.appearance.bgLight || '#f4f6fb');
+      } else {
+        document.documentElement.style.removeProperty('--bg');
+      }
+      document.getElementById('themeIcon').textContent = db.theme === 'dark' ? '☀️' : '🌙';
+      document.getElementById('themeLabel').textContent = db.theme === 'dark' ? 'نهاري' : 'ليلي';
+    }
+
+    function renderHeaderProfile() {
+      const name = (db.profile.name || '').trim() || (db.profile.email ? db.profile.email.split('@')[0] : 'زائر');
+      document.getElementById('headerUserName').textContent = name;
+      const av = document.getElementById('headerAvatar');
+      if (db.profile.avatar) {
+        av.innerHTML = `<img src="${esc(db.profile.avatar)}" class="w-full h-full object-cover" alt="صورة المستخدم" />`;
+      } else {
+        av.textContent = name.charAt(0) || '؟';
+      }
+      document.getElementById('headerSub').textContent = db.profile.email
+        ? db.profile.email
+        : 'مساحة عملك اليومية المتكاملة';
+    }
+
+    function openProfileModal() {
+      tempAvatar = db.profile.avatar || '';
+      document.getElementById('profName').value = db.profile.name || '';
+      document.getElementById('profEmail').value = db.profile.email || '';
+      document.getElementById('profAvatarUrl').value = (tempAvatar && tempAvatar.startsWith('http')) ? tempAvatar : '';
+      document.getElementById('profBio').value = db.profile.bio || '';
+      updateProfilePreview();
+      openModal('profileModal');
+    }
+
+    function updateProfilePreview() {
+      const name = document.getElementById('profName').value.trim() || 'زائر';
+      document.getElementById('profilePreviewName').textContent = name;
+      const box = document.getElementById('profileAvatarPreview');
+      if (tempAvatar) {
+        box.innerHTML = `<img src="${esc(tempAvatar)}" class="w-full h-full object-cover" alt="معاينة الصورة" />`;
+      } else {
+        box.textContent = name.charAt(0) || '؟';
+      }
+      const email = document.getElementById('profEmail').value.trim();
+      document.getElementById('activeAccountBadge').textContent = email ? email : 'حساب محلي';
+    }
+
+    // ========== المهام ==========
+    function currentList() {
+      return db.lists.find(l => l.id === db.activeList) || db.lists[0];
+    }
+
+    function addTask() {
+      const inp = document.getElementById('taskInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      currentList().todo.unshift(txt);
+      inp.value = '';
+      save();
+      notify('أُضيفت المهمة، بالتوفيق');
+    }
+
+    function drawTasks() {
+      const cur = currentList();
+      document.getElementById('activeListTitle').textContent = 'قائمة: ' + cur.name;
+      const total = cur.todo.length + cur.done.length;
+      const pct = total ? Math.round((cur.done.length / total) * 100) : 0;
+      document.getElementById('progressText').textContent = `${cur.done.length} / ${total} (${pct}%)`;
+      document.getElementById('progressFill').style.width = pct + '%';
+
+      const listsBar = document.getElementById('listsBar');
+      listsBar.innerHTML = db.lists.map(l =>
+        `<button data-listid="${esc(l.id)}" class="list-pill ${l.id === cur.id ? 'active' : ''} px-3 py-1.5 rounded-full text-xs whitespace-nowrap">${esc(l.name)} (${l.todo.length}/${l.done.length})</button>`
+      ).join('');
+
+      document.getElementById('todoNum').textContent = cur.todo.length;
+      document.getElementById('doneNum').textContent = cur.done.length;
+
+      document.getElementById('todoBox').innerHTML = cur.todo.map((t, i) => `
+        <div class="surface-sub rounded-xl p-2.5 sm:p-3 space-y-2">
+          <div class="flex items-start gap-1"><span class="grip" title="اسحب للترتيب">⠿</span><div class="text-xs sm:text-sm font-semibold break-words leading-relaxed min-w-0 flex-1">${esc(t)}</div></div>
+          <div class="flex gap-1.5">
+            <button data-task-action="done" data-idx="${i}" class="flex-1 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-emerald-600 hover:opacity-90">تم ✓</button>
+            <button data-task-action="del-todo" data-idx="${i}" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-red-600 hover:opacity-90">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('doneBox').innerHTML = cur.done.map((t, i) => `
+        <div class="surface-sub rounded-xl p-2.5 sm:p-3 space-y-2 opacity-85">
+          <div class="text-xs sm:text-sm line-through break-words leading-relaxed" style="color: var(--muted);">${esc(t)}</div>
+          <div class="flex gap-1.5">
+            <button data-task-action="undo" data-idx="${i}" class="flex-1 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-amber-600 hover:opacity-90">إرجاع</button>
+            <button data-task-action="del-done" data-idx="${i}" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-red-600 hover:opacity-90">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ========== التذكير ==========
+    function localDay(d) {
+      const p = x => String(x).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+    function calendarLink(n) {
+      const f = d => localDay(d).replace(/-/g, '') + 'T' + d.toTimeString().slice(0, 8).replace(/:/g, '');
+      const start = new Date(n.reminder);
+      if (isNaN(start)) return '#';
+      return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(n.title) +
+        '&details=' + encodeURIComponent(n.body || '') + `&dates=${f(start)}/${f(new Date(start.getTime() + 1800000))}`;
+    }
+    function checkReminders() {
+      const n = db.notes.find(x => x.reminder && x.reminded !== x.reminder && new Date(x.reminder) <= new Date());
+      if (!n || !document.getElementById('reminderModal').classList.contains('hidden')) return;
+      document.getElementById('reminderTitle').textContent = n.title;
+      document.getElementById('reminderBody').textContent = n.body || '';
+      n.reminded = n.reminder;
+      openModal('reminderModal');
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+      save(true);
+    }
+
+    // ========== المفكرة ==========
+    function openNoteModal(id) {
+      editingNoteId = id || null;
+      const n = id ? db.notes.find(x => x.id === id) : null;
+      document.getElementById('noteModalTitle').textContent = n ? 'تعديل الملاحظة' : 'ملاحظة جديدة';
+      document.getElementById('noteTitleInput').value = n ? n.title : '';
+      document.getElementById('noteBodyInput').value = n ? n.body : '';
+      document.getElementById('noteTagInput').value = n ? (n.tag || '') : '';
+      const [rd, rt] = ((n && n.reminder) || '').split('T');
+      document.getElementById('noteRemDate').value = rd || '';
+      document.getElementById('noteRemTime').value = rt || '';
+      document.getElementById('notePinnedInput').checked = n ? Boolean(n.pinned) : false;
+      currentNoteColor = n ? (n.color || 'indigo') : 'indigo';
+      openModal('noteModal');
+    }
+
+    function drawNotes() {
+      const q = (document.getElementById('noteSearch').value || '').trim().toLowerCase();
+      const items = db.notes
+        .filter(n => (noteFilter === 'all' || n.pinned))
+        .filter(n => !q || (n.title + ' ' + n.body + ' ' + (n.tag || '')).toLowerCase().includes(q))
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+      document.getElementById('notesGrid').innerHTML = items.length ? items.map(n => `
+        <div class="surface rounded-2xl p-4 flex flex-col justify-between gap-3 note-${esc(n.color || 'indigo')}">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-bold text-sm sm:text-base">${n.pinned ? '📌 ' : ''}${esc(n.title)}</h4>
+              ${n.tag ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full accent-badge shrink-0">${esc(n.tag)}</span>` : ''}
+            </div>
+            <p class="text-xs sm:text-sm whitespace-pre-wrap leading-relaxed" style="color: var(--muted);">${esc(n.body)}</p>
+            ${n.reminder ? `<div class="text-[11px] font-semibold text-amber-600">⏰ تذكير: ${esc(n.reminder.replace('T', ' الساعة '))}</div>
+            <a href="${esc(calendarLink(n))}" target="_blank" rel="noopener" class="btn-lite inline-block px-2.5 py-1.5 rounded-lg text-xs font-bold">📅 أضِف إلى تقويم الهاتف</a>` : ''}
+          </div>
+          <div class="flex gap-1.5 pt-2 border-t" style="border-color: var(--line);">
+            <button data-note-action="pin" data-id="${esc(n.id)}" class="btn-lite px-2.5 py-1.5 rounded-lg text-xs font-bold">${n.pinned ? 'إلغاء التثبيت' : 'تثبيت'}</button>
+            <button data-note-action="copy" data-id="${esc(n.id)}" class="btn-lite px-2.5 py-1.5 rounded-lg text-xs font-bold">نسخ</button>
+            <button data-note-action="edit" data-id="${esc(n.id)}" class="btn-lite flex-1 py-1.5 rounded-lg text-xs font-bold">تعديل</button>
+            <button data-note-action="del" data-id="${esc(n.id)}" class="btn-lite px-2.5 py-1.5 rounded-lg text-xs font-bold text-red-500">حذف</button>
+          </div>
+        </div>
+      `).join('') : `<div class="col-span-full text-center py-10 text-sm" style="color: var(--muted);">لا توجد ملاحظات مطابقة.</div>`;
+    }
+
+    // ========== الجدول ==========
+    function currentTable() {
+      return db.tables.find(t => t.id === db.activeTable) || db.tables[0];
+    }
+
+    function drawTable() {
+      const cur = currentTable();
+      db.activeTable = cur.id;
+
+      document.getElementById('tablesTabsBar').innerHTML = db.tables.map(t =>
+        `<button data-tableid="${esc(t.id)}" class="list-pill ${t.id === cur.id ? 'active' : ''} px-3 py-1.5 rounded-full text-xs whitespace-nowrap">${esc(t.name)}</button>`
+      ).join('');
+
+      document.getElementById('activeTableMeta').textContent = `${cur.name} — ${cur.rows.length} صف × ${cur.headers.length} عمود`;
+
+      document.getElementById('tableHead').innerHTML = '<tr><th class="gripcol"></th>' + cur.headers.map((h, ci) =>
+        `<th><textarea rows="1" data-th="${ci}">${esc(h)}</textarea></th>`
+      ).join('') + '</tr>';
+
+      document.getElementById('tableBody').innerHTML = cur.rows.map((r, ri) =>
+        '<tr><td class="gripcol"><span class="grip">⠿</span></td>' + r.map((cell, ci) =>
+          `<td><textarea rows="1" data-td="${ri},${ci}">${esc(cell)}</textarea></td>`
+        ).join('') + '</tr>'
+      ).join('');
+      fitCells();
+    }
+
+    // تكبير الخانة حسب طول النص
+    function fitCell(el) {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+    function fitCells() {
+      document.querySelectorAll('.sheet-table textarea').forEach(fitCell);
+    }
+
+    // ========== المكتبة ==========
+    function openLibraryModal(id) {
+      editingLibId = id || null;
+      const item = id ? db.library.find(x => x.id === id) : null;
+      document.getElementById('libModalTitle').textContent = item ? 'تعديل العمل' : 'إضافة عمل للمكتبة';
+      document.getElementById('libTitle').value = item ? item.title : '';
+      document.getElementById('libType').value = item ? item.type : 'book';
+      document.getElementById('libStatus').value = item ? (item.status || 'watching') : 'watching';
+      document.getElementById('libCurrent').value = item ? item.current : 0;
+      document.getElementById('libTotal').value = item ? item.total : 100;
+      document.getElementById('libRating').value = item ? item.rating : 3;
+      openModal('libraryModal');
+    }
+
+    function drawLibrary() {
+      document.getElementById('libCountBooks').textContent = db.library.filter(x => x.type === 'book').length;
+      document.getElementById('libCountMovies').textContent = db.library.filter(x => x.type === 'movie').length;
+      document.getElementById('libCountSeries').textContent = db.library.filter(x => x.type === 'series').length;
+
+      const q = (document.getElementById('libSearch').value || '').trim().toLowerCase();
+      const typeLabels = { book: '📚 كتاب', movie: '🎬 فيلم', series: '📺 مسلسل' };
+      const statusLabels = { watching: 'قيد المتابعة', completed: 'مكتمل', planned: 'قائمة الانتظار' };
+
+      const items = db.library.filter(it =>
+        (libFilter === 'all' || it.type === libFilter) &&
+        (!q || it.title.toLowerCase().includes(q))
+      );
+
+      document.getElementById('libraryGrid').innerHTML = items.length ? items.map(it => {
+        const total = Math.max(1, Number(it.total) || 1);
+        const current = Math.min(total, Math.max(0, Number(it.current) || 0));
+        const pct = Math.min(100, Math.round((current / total) * 100));
+        return `
+          <div class="surface rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full accent-badge">${typeLabels[it.type] || it.type}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full surface-sub">${statusLabels[it.status] || 'قيد المتابعة'}</span>
+                </div>
+                <h4 class="font-bold text-sm sm:text-base mt-1.5">${esc(it.title)}</h4>
+              </div>
+              <span class="text-xs font-bold text-amber-500">${'★'.repeat(it.rating || 3)}</span>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1" style="color: var(--muted);">
+                <span>التقدم: ${current} / ${total}</span>
+                <span class="font-bold">${pct}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full surface-sub overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background-color: var(--primary);"></div>
+              </div>
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <button data-lib-action="inc" data-id="${esc(it.id)}" class="btn-primary flex-1 py-1.5 rounded-lg text-xs font-bold">+1 تقدم</button>
+              <button data-lib-action="edit" data-id="${esc(it.id)}" class="btn-lite px-2.5 py-1.5 rounded-lg text-xs font-semibold">تعديل</button>
+              <button data-lib-action="del" data-id="${esc(it.id)}" class="btn-lite px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-500">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="col-span-full text-center py-10 text-sm" style="color: var(--muted);">لا توجد أعمال في هذا القسم بعد.</div>`;
+    }
+
+    const MOODS = {
+      auto: ['حسب الوقت', '#4f46e5', '#4338ca', '#f4f6fb'],
+      nakheel: ['نخيل', '#047857', '#065f46', '#f0fdf4', '#065f46', '#0f766e'],
+      sahra: ['رمال الصحراء', '#b45309', '#92400e', '#fffbeb', '#92400e', '#b45309'],
+      bahr: ['بحر', '#0369a1', '#075985', '#f0f9ff', '#075985', '#0e7490'],
+      ward: ['ورد', '#be185d', '#9d174d', '#fdf2f8', '#9d174d', '#be123c'],
+      layl: ['ليل', '#6366f1', '#4f46e5', '#f4f6fb', '#0f172a', '#3730a3']
+    };
+
+    function drawMoods() {
+      const cur = db.appearance.mood || 'auto';
+      document.getElementById('moodBar').innerHTML = Object.entries(MOODS).map(([k, m]) =>
+        `<button data-mood="${k}" class="list-pill ${k === cur ? 'active' : ''} px-3 py-1.5 rounded-full text-xs font-bold">${m[0]}</button>`).join('');
+      document.getElementById('hijriAdjust').value = String(db.appearance.hijriAdjust || 0);
+    }
+
+    let shownStamp = '';
+    const stamp = () => new Date().toDateString() + new Date().getHours();
+
+    function drawHero() {
+      shownStamp = stamp();
+      drawMoods();
+      const h = new Date().getHours();
+      const [hello, sky, orb] =
+        h >= 5 && h < 12 ? ['صباح الخير', 'linear-gradient(135deg,#c2410c,#be185d)', '#fde68a'] :
+        h >= 12 && h < 17 ? ['طاب نهارك', 'linear-gradient(135deg,#0369a1,#0f766e)', '#fef08a'] :
+        h >= 17 && h < 20 ? ['مساء الخير', 'linear-gradient(135deg,#7e22ce,#c2410c)', '#fdba74'] :
+        ['طاب ليلك', 'linear-gradient(135deg,#0f172a,#3730a3)', '#e2e8f0'];
+      const hero = document.getElementById('hero');
+      const mood = MOODS[db.appearance.mood];
+      hero.style.setProperty('--sky', mood && mood[4] ? `linear-gradient(135deg,${mood[4]},${mood[5]})` : sky);
+      hero.style.setProperty('--orb', orb);
+      const todo = db.lists.reduce((a, l) => a + l.todo.length, 0);
+      const done = db.lists.reduce((a, l) => a + l.done.length, 0);
+      const pct = todo + done ? Math.round(done * 100 / (todo + done)) : 0;
+      const name = (db.profile.name || '').trim().split(' ')[0];
+      document.getElementById('heroHello').textContent = name ? `${hello}، ${name}` : hello;
+      const now = new Date();
+      const hijriDay = new Date(now.getTime() + (db.appearance.hijriAdjust || 0) * 86400000);
+      const hijri = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(hijriDay);
+      const miladi = new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+      document.getElementById('heroDate').textContent = `${miladi}م\n${hijri.replace(/\s*هـ$/, '')} هـ`;
+      document.getElementById('heroLine').textContent = todo ? `بقي لك من المهام: ${todo}، أعانك الله` : done ? 'ما شاء الله، أتممت مهامك كلها 🎉' : 'ابدأ يومك بإضافة أول مهمة';
+      document.getElementById('heroRing').style.setProperty('--pct', pct + '%');
+      document.getElementById('heroPct').textContent = pct + '%';
+    }
+
+    function drawAll() {
+      drawHero();
+      applyAppearanceVars();
+      renderHeaderProfile();
+      drawTasks();
+      drawNotes();
+      drawTable();
+      drawLibrary();
+    }
+
+    // ========== ربط الأحداث ==========
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchSection(btn.dataset.section));
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.getElementById('openProfileBtn').addEventListener('click', openProfileModal);
+    document.getElementById('openAppearanceBtn').addEventListener('click', () => {
+      document.getElementById('customAccentPicker').value = db.appearance.primary || '#4f46e5';
+      document.getElementById('customBgPicker').value = db.appearance.bgLight || '#f4f6fb';
+      openModal('appearanceModal');
+    });
+    document.getElementById('openBackupBtn').addEventListener('click', () => openModal('backupModal'));
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      db.theme = db.theme === 'dark' ? 'light' : 'dark';
+      save();
+    });
+
+    // مهام
+    document.getElementById('addTaskBtn').addEventListener('click', addTask);
+    document.getElementById('taskInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+    document.getElementById('addListBtn').addEventListener('click', () => {
+      tableSubmit = null;
+      listModalMode = 'add';
+      document.getElementById('listModalTitle').textContent = 'إنشاء قائمة جديدة';
+      document.getElementById('listModalInput').value = '';
+      openModal('listModal');
+    });
+    document.getElementById('renameListBtn').addEventListener('click', () => {
+      tableSubmit = null;
+      listModalMode = 'rename';
+      document.getElementById('listModalTitle').textContent = 'إعادة تسمية القائمة';
+      document.getElementById('listModalInput').value = currentList().name;
+      openModal('listModal');
+    });
+    document.getElementById('deleteListBtn').addEventListener('click', () => {
+      if (db.lists.length <= 1) return notify('لا يمكن حذف آخر قائمة');
+      const cur = currentList();
+      askConfirm(`هل أنت متأكد من حذف قائمة "${cur.name}"؟`, () => {
+        db.lists = db.lists.filter(l => l.id !== cur.id);
+        db.activeList = db.lists[0].id;
+        save();
+        notify('تم حذف القائمة');
+      });
+    });
+    document.getElementById('submitListModalBtn').addEventListener('click', () => {
+      if (tableSubmit) return tableSubmit();
+      const name = document.getElementById('listModalInput').value.trim();
+      if (!name) return;
+      if (listModalMode === 'add') {
+        const id = 'l_' + Date.now();
+        db.lists.push({ id, name, todo: [], done: [] });
+        db.activeList = id;
+      } else {
+        currentList().name = name;
+      }
+      closeModal('listModal');
+      save();
+      notify('تم الحفظ');
+    });
+    document.getElementById('listsBar').addEventListener('click', e => {
+      const btn = e.target.closest('[data-listid]');
+      if (!btn) return;
+      db.activeList = btn.dataset.listid;
+      save();
+    });
+    document.getElementById('section-tasks').addEventListener('click', e => {
+      const btn = e.target.closest('[data-task-action]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const cur = currentList();
+      const act = btn.dataset.taskAction;
+      if (act === 'done') cur.done.unshift(cur.todo.splice(idx, 1)[0]);
+      if (act === 'undo') cur.todo.unshift(cur.done.splice(idx, 1)[0]);
+      if (act === 'del-todo') cur.todo.splice(idx, 1);
+      if (act === 'del-done') cur.done.splice(idx, 1);
+      save();
+    });
+
+    // مفكرة
+    document.getElementById('openNoteModalBtn').addEventListener('click', () => openNoteModal(null));
+    document.getElementById('noteSearch').addEventListener('input', drawNotes);
+    document.getElementById('noteFilterAll').addEventListener('click', () => {
+      noteFilter = 'all';
+      document.getElementById('noteFilterAll').classList.add('active');
+      document.getElementById('noteFilterPinned').classList.remove('active');
+      drawNotes();
+    });
+    document.getElementById('noteFilterPinned').addEventListener('click', () => {
+      noteFilter = 'pinned';
+      document.getElementById('noteFilterPinned').classList.add('active');
+      document.getElementById('noteFilterAll').classList.remove('active');
+      drawNotes();
+    });
+    document.querySelectorAll('[data-notecolor]').forEach(btn => {
+      btn.addEventListener('click', () => { currentNoteColor = btn.dataset.notecolor; });
+    });
+    document.getElementById('saveNoteBtn').addEventListener('click', () => {
+      const title = document.getElementById('noteTitleInput').value.trim();
+      const body = document.getElementById('noteBodyInput').value.trim();
+      const tag = document.getElementById('noteTagInput').value.trim();
+      const rd = document.getElementById('noteRemDate').value;
+      const rt = document.getElementById('noteRemTime').value;
+      const reminder = rd || rt ? `${rd || localDay(new Date())}T${rt || '09:00'}` : '';
+      const pinned = document.getElementById('notePinnedInput').checked;
+      if (!title && !body) return;
+      if (editingNoteId) {
+        const n = db.notes.find(x => x.id === editingNoteId);
+        if (n) Object.assign(n, { title: title || 'بدون عنوان', body, tag, reminder, color: currentNoteColor, pinned });
+      } else {
+        db.notes.unshift({ id: 'n_' + Date.now(), title: title || 'بدون عنوان', body, tag, reminder, color: currentNoteColor, pinned });
+      }
+      closeModal('noteModal');
+      save();
+      notify('تم حفظ الملاحظة');
+    });
+    document.getElementById('notesGrid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-note-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const act = btn.dataset.noteAction;
+      const n = db.notes.find(x => x.id === id);
+      if (act === 'edit') openNoteModal(id);
+      if (act === 'pin' && n) { n.pinned = !n.pinned; save(); }
+      if (act === 'del') { db.notes = db.notes.filter(x => x.id !== id); save(); notify('تم حذف الملاحظة'); }
+      if (act === 'copy' && n) {
+        const txt = `${n.title}\n${n.body}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        notify('تم نسخ الملاحظة');
+      }
+    });
+
+    // جداول
+    document.getElementById('newTableBtn').addEventListener('click', () => {
+      tableModalMode = 'add';
+      document.getElementById('listModalTitle').textContent = 'إنشاء جدول جديد';
+      document.getElementById('listModalInput').value = '';
+      tableSubmit = () => {
+        const name = document.getElementById('listModalInput').value.trim() || 'جدول جديد';
+        const id = 't_' + Date.now();
+        db.tables.push({ id, name, headers: ['البند', 'التفاصيل', 'الحالة'], rows: [['', '', ''], ['', '', '']] });
+        db.activeTable = id;
+        closeModal('listModal');
+        save();
+        notify('تم إنشاء الجدول');
+      };
+      openModal('listModal');
+    });
+    document.getElementById('renameTableBtn').addEventListener('click', () => {
+      const cur = currentTable();
+      document.getElementById('listModalTitle').textContent = 'تسمية الجدول';
+      document.getElementById('listModalInput').value = cur.name;
+      tableSubmit = () => {
+        const name = document.getElementById('listModalInput').value.trim();
+        if (name) cur.name = name;
+        closeModal('listModal');
+        save();
+        notify('تم تحديث اسم الجدول');
+      };
+      openModal('listModal');
+    });
+    document.getElementById('deleteTableBtn').addEventListener('click', () => {
+      if (db.tables.length <= 1) return notify('يجب الإبقاء على جدول واحد على الأقل');
+      const cur = currentTable();
+      askConfirm(`حذف جدول "${cur.name}"؟`, () => {
+        db.tables = db.tables.filter(t => t.id !== cur.id);
+        db.activeTable = db.tables[0].id;
+        save();
+        notify('تم حذف الجدول');
+      });
+    });
+    document.getElementById('tablesTabsBar').addEventListener('click', e => {
+      const btn = e.target.closest('[data-tableid]');
+      if (!btn) return;
+      db.activeTable = btn.dataset.tableid;
+      save();
+    });
+    document.getElementById('addRowBtn').addEventListener('click', () => {
+      const cur = currentTable();
+      cur.rows.push(cur.headers.map(() => ''));
+      save();
+    });
+    document.getElementById('removeRowBtn').addEventListener('click', () => {
+      const cur = currentTable();
+      if (cur.rows.length > 1) { cur.rows.pop(); save(); }
+    });
+    document.getElementById('addColBtn').addEventListener('click', () => {
+      const cur = currentTable();
+      cur.headers.push('عمود ' + (cur.headers.length + 1));
+      cur.rows.forEach(r => r.push(''));
+      save();
+    });
+    document.getElementById('removeColBtn').addEventListener('click', () => {
+      const cur = currentTable();
+      if (cur.headers.length > 1) { cur.headers.pop(); cur.rows.forEach(r => r.pop()); save(); }
+    });
+    document.getElementById('section-tables').addEventListener('input', e => {
+      const cur = currentTable();
+      if (e.target.tagName === 'TEXTAREA') fitCell(e.target);
+      if (e.target.dataset.th !== undefined) {
+        cur.headers[Number(e.target.dataset.th)] = e.target.value;
+        save(true);
+      } else if (e.target.dataset.td !== undefined) {
+        const [ri, ci] = e.target.dataset.td.split(',').map(Number);
+        cur.rows[ri][ci] = e.target.value;
+        save(true);
+      }
+    });
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const cur = currentTable();
+      const lines = [cur.headers, ...cur.rows].map(row =>
+        row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+      );
+      saveFile(`${cur.name.replace(/[\\/:*?"<>|]/g, '_')}.csv`, '\uFEFF' + lines.join('\n'));
+    });
+
+    // مكتبة
+    document.getElementById('openLibModalBtn').addEventListener('click', () => openLibraryModal(null));
+    document.getElementById('libSearch').addEventListener('input', drawLibrary);
+    document.querySelectorAll('[data-libfilter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        libFilter = btn.dataset.libfilter;
+        document.querySelectorAll('[data-libfilter]').forEach(b => b.classList.toggle('active', b === btn));
+        drawLibrary();
+      });
+    });
+    document.getElementById('saveLibraryItemBtn').addEventListener('click', () => {
+      const title = document.getElementById('libTitle').value.trim();
+      if (!title) return;
+      const type = document.getElementById('libType').value;
+      const status = document.getElementById('libStatus').value;
+      const total = Math.max(1, parseInt(document.getElementById('libTotal').value, 10) || 1);
+      const current = Math.min(total, Math.max(0, parseInt(document.getElementById('libCurrent').value, 10) || 0));
+      const rating = parseInt(document.getElementById('libRating').value, 10) || 3;
+      if (editingLibId) {
+        const it = db.library.find(x => x.id === editingLibId);
+        if (it) Object.assign(it, { title, type, status, current, total, rating });
+      } else {
+        db.library.unshift({ id: 'lib_' + Date.now(), title, type, status, current, total, rating });
+      }
+      closeModal('libraryModal');
+      save();
+      notify('تم حفظ العمل في المكتبة');
+    });
+    document.getElementById('libraryGrid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-lib-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const act = btn.dataset.libAction;
+      if (act === 'inc') {
+        const it = db.library.find(x => x.id === id);
+        if (it && it.current < it.total) { it.current++; if (it.current >= it.total) it.status = 'completed'; save(); }
+      }
+      if (act === 'edit') openLibraryModal(id);
+      if (act === 'del') { db.library = db.library.filter(x => x.id !== id); save(); notify('تم الحذف'); }
+    });
+
+    // مظهر وملف شخصي ونسخ احتياطي
+    document.querySelectorAll('[data-accent]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [p, h] = btn.dataset.accent.split(',');
+        db.appearance.primary = p;
+        db.appearance.primaryHover = h;
+        save();
+      });
+    });
+    document.querySelectorAll('[data-bg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        db.appearance.bgLight = btn.dataset.bg;
+        db.theme = 'light';
+        save();
+      });
+    });
+    document.getElementById('customAccentPicker').addEventListener('input', e => {
+      db.appearance.primary = e.target.value;
+      db.appearance.primaryHover = e.target.value;
+      save();
+    });
+    document.getElementById('customBgPicker').addEventListener('input', e => {
+      db.appearance.bgLight = e.target.value;
+      db.theme = 'light';
+      save();
+    });
+    document.getElementById('resetAppearanceBtn').addEventListener('click', () => {
+      db.appearance = { primary: '#4f46e5', primaryHover: '#4338ca', bgLight: '#f4f6fb' };
+      db.theme = 'light';
+      save();
+      notify('تمت استعادة المظهر الافتراضي');
+    });
+
+    document.getElementById('profName').addEventListener('input', updateProfilePreview);
+    document.getElementById('profEmail').addEventListener('input', updateProfilePreview);
+    document.getElementById('profAvatarUrl').addEventListener('input', e => {
+      if (e.target.value.startsWith('http')) { tempAvatar = e.target.value.trim(); updateProfilePreview(); }
+    });
+    document.getElementById('avatarFileInput').addEventListener('change', ev => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const k = Math.min(1, 160 / Math.max(img.width, img.height));
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          tempAvatar = c.toDataURL('image/jpeg', 0.8);
+          updateProfilePreview();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('clearAvatarBtn').addEventListener('click', () => { tempAvatar = ''; updateProfilePreview(); });
+    document.getElementById('saveProfileBtn').addEventListener('click', () => {
+      db.profile = {
+        name: document.getElementById('profName').value.trim(),
+        email: document.getElementById('profEmail').value.trim().toLowerCase(),
+        avatar: tempAvatar,
+        bio: document.getElementById('profBio').value.trim()
+      };
+      closeModal('profileModal');
+      save();
+      notify('تم حفظ الملف الشخصي');
+    });
+    document.getElementById('signOutBtn').addEventListener('click', () => {
+      db.profile = { name: '', email: '', avatar: '', bio: '' };
+      closeModal('profileModal');
+      save();
+      notify('تم تسجيل الخروج');
+    });
+
+    document.getElementById('exportBackupBtn').addEventListener('click', () => {
+      saveFile('mahami-backup.json', JSON.stringify(db, null, 2));
+    });
+    document.getElementById('importBackupTriggerBtn').addEventListener('click', () => document.getElementById('fileIn').click());
+    document.getElementById('fileIn').addEventListener('change', ev => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.lists)) {
+            db = Object.assign(defaultData(), parsed);
+            closeModal('backupModal');
+            save();
+            notify('تم استيراد النسخة الاحتياطية');
+          } else {
+            notify('ملف غير صالح');
+          }
+        } catch (err) {
+          notify('تعذر قراءة الملف');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    });
+
+    document.getElementById('confirmYesBtn').addEventListener('click', () => {
+      if (typeof pendingConfirmCb === 'function') pendingConfirmCb();
+      pendingConfirmCb = null;
+      closeModal('confirmModal');
+    });
+
+    document.getElementById('moodBar').addEventListener('click', e => {
+      const btn = e.target.closest('[data-mood]');
+      if (!btn) return;
+      const [, primary, primaryHover, bgLight] = MOODS[btn.dataset.mood];
+      Object.assign(db.appearance, { mood: btn.dataset.mood, primary, primaryHover, bgLight });
+      save();
+    });
+    document.getElementById('hijriAdjust').addEventListener('change', e => {
+      db.appearance.hijriAdjust = Number(e.target.value);
+      save();
+    });
+    // تحديث التاريخ والتحية تلقائياً
+    const refreshDay = () => { if (stamp() !== shownStamp) drawHero(); };
+    setInterval(refreshDay, 30000);
+    document.addEventListener('visibilitychange', refreshDay);
+
+    setInterval(checkReminders, 15000);
+    document.addEventListener('visibilitychange', checkReminders);
+
+    // السحب لترتيب الأولوية
+    function makeSortable(id, getArray, options) {
+      if (typeof Sortable === 'undefined') return;
+      Sortable.create(document.getElementById(id), Object.assign({
+        animation: 160,
+        onEnd: ({ oldIndex, newIndex }) => {
+          if (oldIndex === newIndex) return;
+          const arr = getArray();
+          arr.splice(newIndex, 0, arr.splice(oldIndex, 1)[0]);
+          save();
+        }
+      }, options));
+    }
+    makeSortable('todoBox', () => currentList().todo, { handle: '.grip' });
+    makeSortable('tableBody', () => currentTable().rows, { handle: '.grip' });
+    makeSortable('tablesTabsBar', () => db.tables, { delay: 250, delayOnTouchOnly: true });
+    makeSortable('listsBar', () => db.lists, { delay: 250, delayOnTouchOnly: true });
+
+    // التقليب بين الأقسام بالسحب يميناً ويساراً
+    let swipe = null;
+    const scroller = document.getElementById('scroller');
+    scroller.addEventListener('touchstart', e => {
+      swipe = null;
+      if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .grip')) return;
+      // لا نقلب داخل ما يتحرك أفقياً مثل الجدول والقوائم
+      for (let el = e.target; el && el !== scroller; el = el.parentElement) {
+        if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+      }
+      swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, time: Date.now() };
+    }, { passive: true });
+    scroller.addEventListener('touchend', e => {
+      if (!swipe) return;
+      const dx = e.changedTouches[0].clientX - swipe.x;
+      const dy = e.changedTouches[0].clientY - swipe.y;
+      const quick = Date.now() - swipe.time < 600;
+      swipe = null;
+      if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      const tabs = [...document.querySelectorAll('#bottomNav .nav-tab')];
+      const next = tabs[tabs.findIndex(t => t.classList.contains('active')) + (dx > 0 ? 1 : -1)];
+      if (next) next.click();
+    }, { passive: true });
+
+    // قائمة ☰
+    const topMenu = document.getElementById('topMenu');
+    const menuBtn = document.getElementById('menuBtn');
+    function setMenu(open) {
+      topMenu.hidden = !open;
+      menuBtn.setAttribute('aria-expanded', String(open));
+    }
+    document.addEventListener('click', e => {
+      if (menuBtn.contains(e.target)) setMenu(topMenu.hidden);
+      else setMenu(false);
+    }, true);
+
+    drawAll();
+    startCloud();
+    setTimeout(checkReminders, 4000);
+  </script>
+
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
