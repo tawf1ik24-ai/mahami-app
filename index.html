@@ -284,6 +284,14 @@ main>*+*{margin-top:10px!important}
 .lib-actions button{padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700}
 </style>
 <style>#libType,div:has(>div>#libCountBooks){display:none!important}#libStatus{grid-column:1/-1}[data-libfilter]{flex:1;padding-top:10px;padding-bottom:10px}[data-libfilter].active{background:var(--primary);color:#fff}</style>
+<style>
+.hero{background:var(--sky,var(--primary))!important}
+#heroSky{position:absolute;left:78px;top:4px;opacity:.9;z-index:0;pointer-events:none}
+#heroQuote{margin-top:6px;font-weight:600;opacity:.95}
+#heroEvent{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.2);font-weight:700}
+#heroEvent[hidden]{display:none}
+</style>
+<style>#topMenu [hidden]{display:none!important}</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -307,6 +315,7 @@ main>*+*{margin-top:10px!important}
           </button>
         <button id="menuBtn" class="btn-lite px-3 py-2 rounded-xl text-xl leading-none" aria-label="القائمة" aria-expanded="false">☰</button>
         <div id="topMenu" class="surface" hidden>
+          <button id="tourBtn" class="btn-lite rounded-xl text-xs font-semibold" style="order:8">❔ <span>كيف أستخدم التطبيق؟</span></button>
           <a href="privacy.html" class="btn-lite rounded-xl text-xs font-semibold" style="padding:10px 12px">🔒 سياسة الخصوصية</a>
           <button id="deleteAccountBtn" class="btn-lite rounded-xl text-xs font-bold text-red-500" style="order:9" hidden>🗑️ حذف حسابي وبياناتي</button>
           <button id="cloudBtn" class="btn-primary rounded-xl text-xs font-bold">☁️ <span id="cloudLabel">تسجيل الدخول بحساب Google</span></button>
@@ -334,10 +343,13 @@ main>*+*{margin-top:10px!important}
 
 
     <div class="hero" id="hero">
+      <div id="heroSky" aria-hidden="true"></div>
       <div>
         <p class="text-xs font-semibold" id="heroDate" style="white-space: pre-line;"></p>
         <h2 id="heroHello"></h2>
         <p class="text-sm font-semibold" id="heroLine"></p>
+        <p id="heroQuote"></p>
+        <p id="heroEvent" hidden></p>
       </div>
       <div class="ring" id="heroRing"><span id="heroPct">0%</span></div>
     </div>
@@ -372,6 +384,7 @@ main>*+*{margin-top:10px!important}
           <button id="addTaskBtn" class="btn-primary px-4 sm:px-6 py-2.5 rounded-xl text-sm font-bold shrink-0">إضافة</button>
         </div>
 
+        <label class="surface-sub rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-2"><input id="dailyToggle" type="checkbox" style="width:18px;height:18px" /> 🔁 تتجدد مهام هذه القائمة كل يوم</label>
         <div id="listsBar" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
@@ -651,6 +664,7 @@ main>*+*{margin-top:10px!important}
     <div class="surface w-full max-w-sm rounded-3xl p-5 space-y-4">
       <h3 id="listModalTitle" class="text-base font-extrabold">قائمة جديدة</h3>
       <input id="listModalInput" type="text" placeholder="الاسم..." class="input-base w-full rounded-xl px-3.5 py-2.5 text-sm" />
+      <label id="listDailyWrap" class="text-xs font-bold flex items-center gap-2" style="display:none"><input id="listDaily" type="checkbox" style="width:18px;height:18px" /> 🔁 قائمة روتينية تتجدد كل يوم</label>
       <div class="flex gap-2">
         <button id="submitListModalBtn" class="btn-primary flex-1 py-2 rounded-xl text-sm font-bold">حفظ</button>
         <button data-close="listModal" class="btn-lite flex-1 py-2 rounded-xl text-sm font-bold">إلغاء</button>
@@ -774,6 +788,20 @@ main>*+*{margin-top:10px!important}
         <input id="deleteWord" type="text" autocomplete="off" class="input-base w-full rounded-xl px-3 py-2 text-sm mt-1 text-center" /></label>
       <button id="deleteYesBtn" disabled style="opacity:.4" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-red-600">نعم، احذف كل شيء</button>
       <button data-close="deleteModal" class="btn-lite w-full py-2.5 rounded-xl text-sm font-bold">إلغاء</button>
+    </div>
+  </div>
+
+  <div id="tour" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-xs rounded-3xl p-4 space-y-2 text-center">
+      <h3 id="tourTitle" class="text-base font-extrabold"></h3>
+      <p id="tourText" class="text-xs" style="color: var(--muted); min-height: 3em;"></p>
+      <div id="tourImg" role="img" style="width:min(100%,32vh);aspect-ratio:300/550;margin:auto;border:4px solid var(--line);border-radius:18px;background:url(tour.webp) no-repeat;background-size:600% 100%"></div>
+      <div id="tourDots" style="letter-spacing:4px;color:var(--primary)"></div>
+      <div class="flex gap-2">
+        <button id="tourPrev" class="btn-lite flex-1 py-2 rounded-xl text-sm font-bold">السابق</button>
+        <button id="tourNext" class="btn-primary flex-1 py-2 rounded-xl text-sm font-bold">التالي</button>
+      </div>
+      <button data-close="tour" class="text-xs font-bold" style="color:var(--muted)">تخطّي</button>
     </div>
   </div>
 
@@ -1101,13 +1129,14 @@ main>*+*{margin-top:10px!important}
       const inp = document.getElementById('taskInput');
       const txt = inp.value.trim();
       if (!txt) return;
-      currentList().todo.unshift(txt);
+      currentList().todo.push(txt);
       inp.value = '';
       save();
       notify('أُضيفت المهمة، بالتوفيق');
     }
 
     function drawTasks() {
+      document.getElementById('dailyToggle').checked = !!currentList().daily;
       const cur = currentList();
       document.getElementById('activeListTitle').textContent = 'قائمة: ' + cur.name;
       const total = cur.todo.length + cur.done.length;
@@ -1125,7 +1154,7 @@ main>*+*{margin-top:10px!important}
 
       document.getElementById('todoBox').innerHTML = cur.todo.map((t, i) => `
         <div class="surface-sub rounded-xl p-2.5 sm:p-3 space-y-2">
-          <div class="flex items-start gap-1"><span class="grip" title="اسحب للترتيب">⠿</span><div class="text-xs sm:text-sm font-semibold break-words leading-relaxed min-w-0 flex-1">${esc(t)}</div></div>
+          <div class="flex items-start gap-1"><span class="grip" title="اسحب للترتيب">⠿</span><div class="text-xs sm:text-sm font-semibold break-words leading-relaxed min-w-0 flex-1">${i + 1}. ${esc(t)}</div></div>
           <div class="flex gap-1.5">
             <button data-task-action="done" data-idx="${i}" class="flex-1 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-emerald-600 hover:opacity-90">تم ✓</button>
             <button data-task-action="del-todo" data-idx="${i}" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-red-600 hover:opacity-90">✕</button>
@@ -1388,9 +1417,61 @@ main>*+*{margin-top:10px!important}
       document.getElementById('heroLine').textContent = todo ? `بقي لك من المهام: ${todo}، أعانك الله` : done ? 'ما شاء الله، أتممت مهامك كلها 🎉' : 'ابدأ يومك بإضافة أول مهمة';
       document.getElementById('heroRing').style.setProperty('--pct', pct + '%');
       document.getElementById('heroPct').textContent = pct + '%';
+      decorateHero(now, hijriDay, h);
+    }
+
+    const DAILY = ['اللهم بارك لنا في يومنا', '﴿رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي﴾', 'قليلٌ دائم خيرٌ من كثيرٍ منقطع',
+      'اللهم أعنّا على ذكرك وشكرك وحسن عبادتك', 'من جدّ وجد، ومن زرع حصد', 'اللهم إني أسألك علماً نافعاً ورزقاً طيباً',
+      'لا تؤجّل عمل اليوم إلى الغد', 'ابدأ بالأهم، يَهُن عليك الباقي', 'اللهم لا سهل إلا ما جعلته سهلاً', 'خطوةٌ كل يوم تبلغ بك بعيداً'];
+
+    function skySvg(h) {
+      const svg = body => `<svg viewBox="0 0 120 70" width="120" height="70">${body}</svg>`;
+      const star = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".8"/>`;
+      if (h >= 5 && h < 17) {
+        const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M40 8v7" transform="rotate(${a} 40 32)"/>`).join('');
+        return svg(`<g stroke="#fde68a" stroke-width="3" stroke-linecap="round">${rays}</g><circle cx="40" cy="32" r="13" fill="#fde68a"/><g fill="#fff" opacity=".45"><circle cx="70" cy="48" r="11"/><circle cx="86" cy="44" r="15"/><circle cx="101" cy="50" r="10"/><rect x="68" y="48" width="36" height="12" rx="6"/></g>`);
+      }
+      if (h >= 17 && h < 20) return svg('<path d="M22 56a28 28 0 0 1 56 0z" fill="#fdba74"/><path d="M5 58h100M20 65h70" stroke="#fff" opacity=".5" stroke-width="3" stroke-linecap="round"/>');
+      return svg(`<path d="M46 10a24 24 0 1 0 22 38 20 20 0 0 1-22-38z" fill="#fef3c7"/>${star(80, 16, 2)}${star(98, 38, 1.5)}${star(16, 18, 1.5)}${star(90, 58, 2)}`);
+    }
+
+    function decorateHero(now, hijriDay, h) {
+      document.getElementById('heroSky').innerHTML = skySvg(h);
+      const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
+      document.getElementById('heroQuote').textContent = DAILY[day % DAILY.length];
+      const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric' }).formatToParts(hijriDay);
+      const get = type => Number(parts.find(p => p.type === type).value);
+      const d = get('day'), m = get('month');
+      const text =
+        m === 10 && d <= 3 ? '🎉 عيد فطر مبارك، تقبّل الله منا ومنكم' :
+        m === 12 && d >= 10 && d <= 13 ? '🐑 عيد أضحى مبارك' :
+        m === 12 && d === 9 ? '🤲 يوم عرفة، لا تنسَ الدعاء' :
+        m === 9 ? '🏮 رمضان كريم' :
+        m === 1 && d === 1 ? '🌙 كل عام هجري وأنت بخير' :
+        now.getDay() === 5 ? '🕌 جمعة مباركة، لا تنسَ سورة الكهف' : '';
+      const el = document.getElementById('heroEvent');
+      el.textContent = text;
+      el.hidden = !text;
+    }
+
+    // القوائم الروتينية: تعود المهام المنجزة إلى الانتظار مع كل يوم جديد.
+    // لا نستدعي save() حتى لا يطغى جهاز قديم على النسخة السحابية الأحدث.
+    function refreshRoutines() {
+      const today = localDay(new Date());
+      let changed = false;
+      for (const l of db.lists) {
+        if (!l.daily || l.lastDay === today) continue;
+        l.todo = l.todo.concat(l.done);
+        l.done = [];
+        l.lastDay = today;
+        changed = true;
+      }
+      if (changed) try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+      return changed;
     }
 
     function drawAll() {
+      refreshRoutines();
       drawHero();
       applyAppearanceVars();
       renderHeaderProfile();
@@ -1427,6 +1508,8 @@ main>*+*{margin-top:10px!important}
     document.getElementById('addListBtn').addEventListener('click', () => {
       tableSubmit = null;
       listModalMode = 'add';
+      document.getElementById('listDaily').checked = false;
+      document.getElementById('listDailyWrap').style.display = '';
       document.getElementById('listModalTitle').textContent = 'إنشاء قائمة جديدة';
       document.getElementById('listModalInput').value = '';
       openModal('listModal');
@@ -1434,6 +1517,7 @@ main>*+*{margin-top:10px!important}
     document.getElementById('renameListBtn').addEventListener('click', () => {
       tableSubmit = null;
       listModalMode = 'rename';
+      document.getElementById('listDailyWrap').style.display = 'none';
       document.getElementById('listModalTitle').textContent = 'إعادة تسمية القائمة';
       document.getElementById('listModalInput').value = currentList().name;
       openModal('listModal');
@@ -1453,8 +1537,9 @@ main>*+*{margin-top:10px!important}
       const name = document.getElementById('listModalInput').value.trim();
       if (!name) return;
       if (listModalMode === 'add') {
+        const daily = document.getElementById('listDaily').checked;
         const id = 'l_' + Date.now();
-        db.lists.push({ id, name, todo: [], done: [] });
+        db.lists.push({ id, name, todo: [], done: [], daily, lastDay: localDay(new Date()) });
         db.activeList = id;
       } else {
         currentList().name = name;
@@ -1462,6 +1547,10 @@ main>*+*{margin-top:10px!important}
       closeModal('listModal');
       save();
       notify('تم الحفظ');
+    });
+    ['newTableBtn', 'renameTableBtn'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener('click', () => { document.getElementById('listDailyWrap').style.display = 'none'; });
     });
     document.getElementById('listsBar').addEventListener('click', e => {
       const btn = e.target.closest('[data-listid]');
@@ -1475,8 +1564,8 @@ main>*+*{margin-top:10px!important}
       const idx = Number(btn.dataset.idx);
       const cur = currentList();
       const act = btn.dataset.taskAction;
-      if (act === 'done') cur.done.unshift(cur.todo.splice(idx, 1)[0]);
-      if (act === 'undo') cur.todo.unshift(cur.done.splice(idx, 1)[0]);
+      if (act === 'done') cur.done.push(cur.todo.splice(idx, 1)[0]);
+      if (act === 'undo') cur.todo.push(cur.done.splice(idx, 1)[0]);
       if (act === 'del-todo') cur.todo.splice(idx, 1);
       if (act === 'del-done') cur.done.splice(idx, 1);
       save();
@@ -1976,6 +2065,58 @@ main>*+*{margin-top:10px!important}
         `trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
       downloadFile(new Blob([Uint8Array.from(pdf, ch => ch.charCodeAt(0))], { type: 'application/pdf' }), '.pdf');
     });
+
+    document.getElementById('dailyToggle').addEventListener('change', e => {
+      const l = currentList();
+      l.daily = e.target.checked;
+      l.lastDay = localDay(new Date());
+      save();
+      notify(l.daily ? 'ستتجدد هذه القائمة كل يوم' : 'أُوقف التجدد اليومي');
+    });
+    // يوم جديد والتطبيق مفتوح
+    const newDay = () => { if (refreshRoutines()) drawAll(); };
+    setInterval(newDay, 60000);
+    document.addEventListener('visibilitychange', newDay);
+
+    // الجولة التعريفية
+    const SLIDES = [
+      ['أهلاً بك في «مهامي»', 'ترحيب يتجدد بالتاريخين ودعاء اليوم، ونسبة إنجازك أمامك.'],
+      ['رتّب مهامك', 'مهامك مرقمة بترتيب إضافتها. اضغط «تم»، واسحب ⠿ للترتيب، و🔁 لتتجدد كل يوم.'],
+      ['ملاحظات وتذكير', 'ثبّت ما يهمك، وحدد موعداً وأضفه إلى تقويم هاتفك.'],
+      ['جداولك', 'اكتب في الخانات، وكبّر بإصبعين، وصدّر صورة أو PDF.'],
+      ['مكتبتك', 'قسم لكل من الكتب والأفلام والمسلسلات، مع التقدم والكاتب.'],
+      ['القائمة ☰', 'سجّل بحساب Google لتحفظ بياناتك، وغيّر الألوان، وأعد هذه الجولة متى شئت.']
+    ];
+    let slide = 0;
+    function drawSlide() {
+      document.getElementById('tourTitle').textContent = SLIDES[slide][0];
+      document.getElementById('tourText').textContent = SLIDES[slide][1];
+      document.getElementById('tourImg').style.backgroundPosition = `${slide * 20}% 0`;
+      document.getElementById('tourDots').textContent = SLIDES.map((_, i) => i === slide ? '●' : '○').join('');
+      document.getElementById('tourPrev').disabled = !slide;
+      document.getElementById('tourPrev').style.opacity = slide ? 1 : .4;
+      document.getElementById('tourNext').textContent = slide === SLIDES.length - 1 ? 'ابدأ الآن' : 'التالي';
+    }
+    function openTour() { slide = 0; drawSlide(); openModal('tour'); }
+    function move(step) {
+      if (slide + step >= SLIDES.length) return closeModal('tour');
+      slide = Math.max(0, slide + step);
+      drawSlide();
+    }
+    document.getElementById('tourBtn').addEventListener('click', openTour);
+    document.getElementById('tourNext').addEventListener('click', () => move(1));
+    document.getElementById('tourPrev').addEventListener('click', () => move(-1));
+    let tourX = null;
+    document.getElementById('tour').addEventListener('touchstart', e => { tourX = e.touches[0].clientX; }, { passive: true });
+    document.getElementById('tour').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - tourX;
+      if (Math.abs(dx) > 60) move(dx > 0 ? 1 : -1);
+    }, { passive: true });
+    // تظهر مرة واحدة للمستخدم الجديد
+    if (!localStorage.getItem('mahami_tour_seen')) {
+      localStorage.setItem('mahami_tour_seen', '1');
+      openTour();
+    }
 
     drawAll();
     startCloud();
