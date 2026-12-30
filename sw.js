@@ -1,4 +1,4 @@
-const C = 'mahami-v9';
+const C = 'mahami-v10';
 const LOCAL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(LOCAL.map(u => new Request(u, { cache: 'reload' })))));
@@ -11,7 +11,11 @@ self.addEventListener('activate', e => {
 });
 // يفتح من النسخة المحفوظة فوراً، ثم يحدّثها في الخلفية
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) return;
+  if (e.request.method !== 'GET') return;
+  // نحفظ ملفات التطبيق ومكتباته فقط، ولا نلمس طلبات Firebase
+  const url = new URL(e.request.url);
+  const hosts = [self.location.host, 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'www.gstatic.com'];
+  if (!hosts.includes(url.host)) return;
   const answer = caches.open(C).then(async c => {
     const saved = await c.match(e.request);
     const fresh = fetch(e.request).then(async r => {

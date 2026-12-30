@@ -280,6 +280,7 @@
 
         <button id="menuBtn" class="btn-lite px-3 py-2 rounded-xl text-xl leading-none" aria-label="القائمة" aria-expanded="false">☰</button>
         <div id="topMenu" class="surface" hidden>
+          <button id="cloudBtn" class="btn-primary rounded-xl text-xs font-bold">☁️ <span id="cloudLabel">تسجيل الدخول بحساب Google</span></button>
           <button id="openProfileBtn" class="btn-lite px-2.5 sm:px-3 py-1.5 rounded-xl text-sm font-semibold flex items-center gap-2 max-w-[170px]" title="الملف الشخصي وحساب المستخدم">
             <div id="headerAvatar" class="w-7 h-7 rounded-full accent-logo text-white text-xs font-bold flex items-center justify-center overflow-hidden shrink-0">؟</div>
             <span id="headerUserName" class="truncate text-xs sm:text-sm font-bold hidden sm:inline">زائر</span>
@@ -817,20 +818,29 @@
       if (!skipDraw) drawAll();
     }
 
-    // ========== الحفظ السحابي التلقائي ==========
+// ========== الحفظ السحابي بحساب Google ==========
+    const firebaseConfig = {
+      apiKey: "AIzaSyA1AwdiIbJcVPRp2Lyff5oPr5jPrJ4FpWY",
+      authDomain: "mahami-7310d.firebaseapp.com",
+      projectId: "mahami-7310d",
+      storageBucket: "mahami-7310d.firebasestorage.app",
+      messagingSenderId: "1054116942990",
+      appId: "1:1054116942990:web:3aa937b22f078e6d4225df"
+    };
     let cloudRef = null, cloudReady = false, pushTimer = null, pushing = false, dirty = false;
-    const SYNCED = KEY + '_synced';
+    let fb = null, unsubscribe = null;
+    const SYNCED = KEY + '_synced', OWNER = KEY + '_owner';
 
     function syncStatus(text) {
       const el = document.getElementById('syncState');
       el.textContent = text;
-      el.hidden = !text.startsWith('⚠️'); // لا يظهر إلا عند وجود مشكلة
+      el.hidden = !text.startsWith('⚠️');
     }
+    function cloudLabel(text) { document.getElementById('cloudLabel').textContent = text; }
 
     function schedulePush() {
       dirty = true;
       if (!cloudReady) return;
-      syncStatus('⏳ جارٍ الحفظ...');
       clearTimeout(pushTimer);
       pushTimer = setTimeout(push, 1200);
     }
@@ -839,59 +849,77 @@
       if (!cloudReady || pushing || !dirty) return;
       pushing = true;
       dirty = false;
+      const ref = cloudRef;
       try {
-        await cloudRef.set({ payload: JSON.stringify(db), updatedAt: db.updatedAt || Date.now() });
-        localStorage.setItem(SYNCED, '1');
-        if (!dirty) syncStatus('☁️ محفوظ سحابياً');
+        await fb.setDoc(ref, { payload: JSON.stringify(db), updatedAt: db.updatedAt || Date.now() });
+        syncStatus('');
       } catch (e) {
         dirty = true;
         syncStatus('⚠️ لم يُحفظ سحابياً');
-        pushing = false;
         clearTimeout(pushTimer);
         pushTimer = setTimeout(push, 15000);
+        pushing = false;
         return;
       }
       pushing = false;
       if (dirty) schedulePush();
     }
 
+    function watch(uid) {
+      cloudRef = fb.doc(fb.store, 'users', uid);
+      unsubscribe = fb.onSnapshot(cloudRef, { includeMetadataChanges: true }, snap => {
+        if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+        cloudReady = true;
+        syncStatus('');
+        const synced = localStorage.getItem(SYNCED) === uid;
+        const owner = localStorage.getItem(OWNER);
+        const remote = snap.exists() ? snap.data() : null;
+        localStorage.setItem(SYNCED, uid);
+        localStorage.setItem(OWNER, uid);
+        if (!remote) {
+          // حساب آخر على الجهاز نفسه يبدأ من جديد
+          if (owner && owner !== uid) { db = defaultData(); localStorage.setItem(KEY, JSON.stringify(db)); drawAll(); }
+          dirty = true;
+          push();
+        } else if (!synced || remote.updatedAt > (db.updatedAt || 0)) {
+          if (!synced) localStorage.setItem(KEY + '_before_sync', JSON.stringify(db));
+          db = Object.assign(defaultData(), JSON.parse(remote.payload));
+          dirty = false;
+          localStorage.setItem(KEY, JSON.stringify(db));
+          drawAll();
+        } else if ((db.updatedAt || 0) > remote.updatedAt) {
+          dirty = true;
+          push();
+        }
+      }, () => syncStatus('⚠️ تعذر الوصول للسحابة'));
+    }
+
     async function startCloud() {
-      const local = () => syncStatus('📱 محفوظ على هذا الجهاز فقط');
+      const btn = document.getElementById('cloudBtn');
       try {
-        if (!window.claude) return local();
-        const [store, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-        const uid = user && await user.id();
-        if (!store || !uid) return local();
-        cloudRef = store.doc('data/users/' + uid + '/app');
-        const hadLocal = localStorage.getItem(KEY) !== null;
-        const slow = setTimeout(() => syncStatus('⚠️ تعذر الوصول للسحابة'), 10000);
-        cloudRef.onSnapshot(snap => {
-          if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
-          clearTimeout(slow);
-          const first = !cloudReady;
-          cloudReady = true;
-          if (!snap.exists) {
-            if (first && (hadLocal || dirty)) { dirty = true; push(); }
-            else syncStatus('☁️ الحفظ السحابي جاهز');
-            return;
-          }
-          const remote = snap.data();
-          const synced = localStorage.getItem(SYNCED);
-          if (!synced || remote.updatedAt > (db.updatedAt || 0)) {
-            // جهاز جديد أو نسخة أحدث من جهاز آخر
-            if (!synced && hadLocal) localStorage.setItem(KEY + '_before_sync', JSON.stringify(db));
-            db = Object.assign(defaultData(), JSON.parse(remote.payload));
-            dirty = false;
-            localStorage.setItem(KEY, JSON.stringify(db));
-            localStorage.setItem(SYNCED, '1');
-            drawAll();
-            syncStatus('☁️ محفوظ سحابياً');
-          } else if ((db.updatedAt || 0) > remote.updatedAt) {
-            dirty = true;
-            push();
-          } else syncStatus('☁️ محفوظ سحابياً');
-        }, () => { clearTimeout(slow); local(); });
-      } catch (e) { local(); }
+        const base = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+        const [A, U, F] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(base + n + '.js')));
+        const app = A.initializeApp(firebaseConfig);
+        const auth = U.getAuth(app);
+        fb = { store: F.getFirestore(app), doc: F.doc, setDoc: F.setDoc, onSnapshot: F.onSnapshot };
+        btn.onclick = async () => {
+          try {
+            if (auth.currentUser) await U.signOut(auth);
+            else await U.signInWithPopup(auth, new U.GoogleAuthProvider());
+          } catch (e) { notify('تعذر تسجيل الدخول: ' + (e.code || e.message)); }
+        };
+        U.onAuthStateChanged(auth, user => {
+          if (unsubscribe) unsubscribe();
+          unsubscribe = null;
+          cloudReady = false;
+          clearTimeout(pushTimer);
+          cloudLabel(user ? `خروج من Google (${user.displayName || user.email})` : 'تسجيل الدخول بحساب Google');
+          if (user) watch(user.uid);
+        });
+      } catch (e) {
+        cloudLabel('الحفظ السحابي غير متاح الآن');
+        btn.onclick = () => notify('تأكد من الإنترنت ثم أعد فتح التطبيق');
+      }
     }
 
     function openModal(id) {
