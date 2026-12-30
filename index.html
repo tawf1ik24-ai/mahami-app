@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>مهامي — مهام، مفكرة، جدول، مكتبة، وملف شخصي</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#4f46e5" />
+  <meta name="theme-color" content="#14463c" />
   <link rel="icon" href="icon-192.png" />
   <meta name="claude:search" content="مهامي: تطبيق عربي لإدارة المهام اليومية والملاحظات والجداول ومكتبة الكتب والأفلام والمسلسلات. قائمة مهام ومفكرة مع تخصيص للألوان ووضع ليلي ونسخ احتياطي." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -313,6 +313,13 @@ header.surface{border-bottom:3px double #b8903f!important}
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
+<div id="splash" onclick="this.remove()" style="position:fixed;inset:0;z-index:999;background:#14463c;color:#fbf3e0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center">
+<img src="icon-512.png" alt="" style="width:180px;border-radius:90px 90px 24px 24px;border:2px solid #d9b463">
+<div style="font:700 2.6rem Amiri,Cairo,serif;color:#e8c878">مهامي</div>
+<div style="font:700 1.1rem Amiri,Cairo,serif">رتّب يومك، وأنجز على مهل</div>
+</div>
+<script>setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1200)</script>
+
 
   <!-- الهيدر العلوي -->
   <div id="scroller">
