@@ -283,6 +283,7 @@ main>*+*{margin-top:10px!important}
 .lib-actions{display:flex;gap:6px;margin-top:10px;justify-content:flex-end}
 .lib-actions button{padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700}
 </style>
+<style>#libType,div:has(>div>#libCountBooks){display:none!important}#libStatus{grid-column:1/-1}[data-libfilter]{flex:1;padding-top:10px;padding-bottom:10px}[data-libfilter].active{background:var(--primary);color:#fff}</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -489,8 +490,7 @@ main>*+*{margin-top:10px!important}
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="libSearch" type="text" placeholder="ابحث في المكتبة..." class="input-base flex-1 rounded-xl px-3.5 py-2 text-sm" />
           <div class="flex gap-1.5 overflow-x-auto">
-            <button data-libfilter="all" id="libFilter-all" class="list-pill active px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">الكل</button>
-            <button data-libfilter="book" id="libFilter-book" class="list-pill px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">📚 كتب</button>
+            <button data-libfilter="book" id="libFilter-book" class="list-pill active px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">📚 كتب</button>
             <button data-libfilter="movie" id="libFilter-movie" class="list-pill px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">🎬 أفلام</button>
             <button data-libfilter="series" id="libFilter-series" class="list-pill px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">📺 مسلسلات</button>
           </div>
@@ -813,7 +813,7 @@ main>*+*{margin-top:10px!important}
     let currentNoteColor = 'indigo';
     let noteFilter = 'all';
     let editingLibId = null;
-    let libFilter = 'all';
+    let libFilter = 'book';
     let tempAvatar = '';
     let pendingConfirmCb = null;
     let tableSubmit = null;
@@ -1202,6 +1202,12 @@ main>*+*{margin-top:10px!important}
       document.getElementById('libWatched').checked = !!item && item.status === 'completed';
       document.getElementById('authorList').innerHTML = [...new Set(db.library.map(x => x.author).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, 'ar')).map(a => `<option value="${esc(a)}"></option>`).join('');
+      // النوع يتبع القسم المفتوح
+      const type = item ? item.type : libFilter;
+      document.getElementById('libType').value = type;
+      const word = { book: 'كتاب', movie: 'فيلم', series: 'مسلسل' }[type];
+      document.getElementById('libModalTitle').textContent = (item ? 'تعديل ' : 'إضافة ') + word;
+      document.getElementById('libTitle').placeholder = 'اسم ال' + word;
       fitLibForm();
       openModal('libraryModal');
     }
@@ -1241,8 +1247,11 @@ main>*+*{margin-top:10px!important}
       const typeLabels = { book: '📚 كتاب', movie: '🎬 فيلم', series: '📺 مسلسل' };
       const statusLabels = { watching: 'قيد المتابعة', completed: 'مكتمل', planned: 'قائمة الانتظار' };
 
+      const names = { book: ['كتاب', 'الكتب'], movie: ['فيلم', 'الأفلام'], series: ['مسلسل', 'المسلسلات'] }[libFilter];
+      document.getElementById('openLibModalBtn').textContent = '+ إضافة ' + names[0];
+      document.getElementById('libSearch').placeholder = 'ابحث في ' + names[1] + '...';
       const items = db.library.filter(it =>
-        (libFilter === 'all' || it.type === libFilter) &&
+        it.type === libFilter &&
         (!q || (it.title + ' ' + (it.author || '')).toLowerCase().includes(q))
       );
 
