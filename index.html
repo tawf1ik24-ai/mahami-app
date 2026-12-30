@@ -529,6 +529,7 @@ header.surface{border-bottom:3px double #b8903f!important}
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2">
+          <select id="libSort" class="input-base rounded-xl px-3 py-2 text-sm" aria-label="ترتيب المكتبة"><option value="new">الأحدث إضافة أولًا</option><option value="old">الأقدم إضافة أولًا</option></select>
           <input id="libSearch" type="text" placeholder="ابحث في المكتبة..." class="input-base flex-1 rounded-xl px-3.5 py-2 text-sm" />
           <div class="flex gap-1.5 overflow-x-auto">
             <button data-libfilter="book" id="libFilter-book" class="list-pill active px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">📚 كتب</button>
@@ -1371,6 +1372,10 @@ header.surface{border-bottom:3px double #b8903f!important}
         (!q || (it.title + ' ' + (it.author || '')).toLowerCase().includes(q))
       );
 
+      if (document.getElementById('libSort').value === 'old') items.reverse();
+      const labels = { book: '📚 كتب', movie: '🎬 أفلام', series: '📺 مسلسلات' };
+      for (const t in labels) document.getElementById('libFilter-' + t).textContent = labels[t] + ' (' + db.library.filter(x => x.type === t).length.toLocaleString('ar-EG') + ')';
+
       document.getElementById('libraryGrid').innerHTML = items.length ? items.map(it => {
         const total = Math.max(1, Number(it.total) || 1);
         const current = Math.min(total, Math.max(0, Number(it.current) || 0));
@@ -1742,6 +1747,7 @@ header.surface{border-bottom:3px double #b8903f!important}
     document.getElementById('libWatched').addEventListener('change', fitLibForm);
     document.getElementById('openLibModalBtn').addEventListener('click', () => openLibraryModal(null));
     document.getElementById('libSearch').addEventListener('input', drawLibrary);
+    document.getElementById('libSort').addEventListener('change', drawLibrary);
     document.querySelectorAll('[data-libfilter]').forEach(btn => {
       btn.addEventListener('click', () => {
         libFilter = btn.dataset.libfilter;
@@ -2150,5 +2156,32 @@ header.surface{border-bottom:3px double #b8903f!important}
   </script>
 
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<script>
+/* تأكيد قبل أي حذف */
+(function () {
+  var ok = false;
+  var rules = [
+    ['[data-task-action^="del"]', 'هل تريد حذف هذه المهمة؟'],
+    ['[data-note-action="del"]', 'هل تريد حذف هذه الملاحظة؟'],
+    ['[data-lib-action="del"]', 'هل تريد حذف هذا العمل من المكتبة؟'],
+    ['#removeRowBtn', 'هل تريد حذف آخر صف وما فيه؟'],
+    ['#removeColBtn', 'هل تريد حذف آخر عمود وما فيه؟']
+  ];
+  document.addEventListener('click', function (e) {
+    if (ok) return;
+    for (var i = 0; i < rules.length; i++) {
+      var btn = e.target.closest(rules[i][0]);
+      if (!btn) continue;
+      e.stopPropagation();
+      e.preventDefault();
+      askConfirm(rules[i][1], function () {
+        ok = true;
+        try { btn.click(); } finally { ok = false; }
+      });
+      return;
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
