@@ -301,13 +301,15 @@ main>*+*{margin-top:10px!important}
           </div>
         </div>
 
+        <button id="openProfileBtn" class="btn-lite px-2.5 sm:px-3 py-1.5 rounded-xl text-sm font-semibold flex items-center gap-2 max-w-[170px] ms-auto" title="الملف الشخصي وحساب المستخدم">
+            <div id="headerAvatar" class="w-7 h-7 rounded-full accent-logo text-white text-xs font-bold flex items-center justify-center overflow-hidden shrink-0">؟</div>
+            <span id="headerUserName" class="truncate text-xs sm:text-sm font-bold ">زائر</span>
+          </button>
         <button id="menuBtn" class="btn-lite px-3 py-2 rounded-xl text-xl leading-none" aria-label="القائمة" aria-expanded="false">☰</button>
         <div id="topMenu" class="surface" hidden>
+          <a href="privacy.html" class="btn-lite rounded-xl text-xs font-semibold" style="padding:10px 12px">🔒 سياسة الخصوصية</a>
+          <button id="deleteAccountBtn" class="btn-lite rounded-xl text-xs font-bold text-red-500" style="order:9" hidden>🗑️ حذف حسابي وبياناتي</button>
           <button id="cloudBtn" class="btn-primary rounded-xl text-xs font-bold">☁️ <span id="cloudLabel">تسجيل الدخول بحساب Google</span></button>
-          <button id="openProfileBtn" class="btn-lite px-2.5 sm:px-3 py-1.5 rounded-xl text-sm font-semibold flex items-center gap-2 max-w-[170px]" title="الملف الشخصي وحساب المستخدم">
-            <div id="headerAvatar" class="w-7 h-7 rounded-full accent-logo text-white text-xs font-bold flex items-center justify-center overflow-hidden shrink-0">؟</div>
-            <span id="headerUserName" class="truncate text-xs sm:text-sm font-bold hidden sm:inline">زائر</span>
-          </button>
 
           <button id="openAppearanceBtn" class="btn-lite p-2 sm:px-3 sm:py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5" title="تخصيص الألوان والمظهر">
             <span>🎨</span>
@@ -565,6 +567,7 @@ main>*+*{margin-top:10px!important}
       </div>
 
       <div class="grid gap-2 pt-1">
+        <button id="googleFillBtn" type="button" class="btn-lite py-2.5 rounded-xl text-sm font-bold">املأ بياناتي من Google</button>
         <button id="saveProfileBtn" class="btn-primary py-2.5 rounded-xl text-sm font-bold">💾 حفظ</button>
       </div>
 
@@ -763,6 +766,17 @@ main>*+*{margin-top:10px!important}
     </div>
   </div>
 
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface w-full max-w-xs rounded-3xl p-5 space-y-3 text-center">
+      <h3 class="text-base font-extrabold">حذف الحساب نهائياً</h3>
+      <p class="text-sm">ستُحذف مهامك وملاحظاتك وجداولك ومكتبتك من السحابة ومن هذا الجهاز، ولا يمكن استرجاعها. صدّر نسخة من «نسخ» أولاً إن أردت الاحتفاظ بها.</p>
+      <label class="block text-xs font-bold">للتأكيد اكتب كلمة: حذف
+        <input id="deleteWord" type="text" autocomplete="off" class="input-base w-full rounded-xl px-3 py-2 text-sm mt-1 text-center" /></label>
+      <button id="deleteYesBtn" disabled style="opacity:.4" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-red-600">نعم، احذف كل شيء</button>
+      <button data-close="deleteModal" class="btn-lite w-full py-2.5 rounded-xl text-sm font-bold">إلغاء</button>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-2xl text-sm font-bold text-white bg-slate-900 shadow-xl transition-all duration-200 opacity-0 pointer-events-none"></div>
 
   <script>
@@ -858,7 +872,17 @@ main>*+*{margin-top:10px!important}
       appId: "1:1054116942990:web:3aa937b22f078e6d4225df"
     };
     let cloudRef = null, cloudReady = false, pushTimer = null, pushing = false, dirty = false;
-    let fb = null, unsubscribe = null;
+    let fb = null, unsubscribe = null, googleUser = () => null;
+
+    // يملأ الخانات الفارغة فقط، فلا يمحو ما عدّلته بنفسك
+    function fillFromGoogle() {
+      const user = googleUser();
+      if (!user) return;
+      const from = { name: user.displayName, email: user.email, avatar: user.photoURL };
+      let changed = false;
+      for (const k in from) if (!db.profile[k] && from[k]) { db.profile[k] = from[k]; changed = true; }
+      if (changed) save();
+    }
     const SYNCED = KEY + '_synced', OWNER = KEY + '_owner';
 
     function syncStatus(text) {
@@ -921,6 +945,7 @@ main>*+*{margin-top:10px!important}
           dirty = true;
           push();
         }
+        fillFromGoogle();
       }, () => syncStatus('⚠️ تعذر الوصول للسحابة'));
     }
 
@@ -932,6 +957,41 @@ main>*+*{margin-top:10px!important}
         const app = A.initializeApp(firebaseConfig);
         const auth = U.getAuth(app);
         fb = { store: F.getFirestore(app), doc: F.doc, setDoc: F.setDoc, onSnapshot: F.onSnapshot };
+        const delBtn = document.getElementById('deleteAccountBtn');
+        const word = document.getElementById('deleteWord');
+        const yes = document.getElementById('deleteYesBtn');
+        const lock = () => { yes.disabled = word.value.trim() !== 'حذف'; yes.style.opacity = yes.disabled ? .4 : 1; };
+        word.oninput = lock;
+        delBtn.onclick = () => { word.value = ''; lock(); openModal('deleteModal'); };
+        document.getElementById('deleteYesBtn').onclick = async () => {
+          const user = auth.currentUser;
+          if (!user) return;
+          try {
+            // Google يطلب تأكيد الهوية قبل الحذف
+            const provider = new U.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            await U.reauthenticateWithPopup(user, provider);
+            if (unsubscribe) unsubscribe();
+            unsubscribe = null; cloudReady = false; clearTimeout(pushTimer);
+            await F.deleteDoc(F.doc(fb.store, 'users', user.uid));
+            await U.deleteUser(user);
+            [KEY, SYNCED, OWNER, KEY + '_before_sync'].forEach(k => localStorage.removeItem(k));
+            location.reload();
+          } catch (e) {
+            if (!unsubscribe && auth.currentUser) watch(user.uid);
+            notify('لم يتم الحذف: ' + (e.code || e.message));
+          }
+        };
+        document.getElementById('googleFillBtn').onclick = async () => {
+          try {
+            const user = auth.currentUser || (await U.signInWithPopup(auth, new U.GoogleAuthProvider())).user;
+            document.getElementById('profName').value = user.displayName || '';
+            document.getElementById('profEmail').value = user.email || '';
+            tempAvatar = user.photoURL || '';
+            updateProfilePreview();
+          } catch (e) { notify('تعذر الدخول: ' + (e.code || e.message)); }
+        };
+        googleUser = () => auth.currentUser;
         btn.onclick = async () => {
           try {
             if (auth.currentUser) await U.signOut(auth);
@@ -943,6 +1003,7 @@ main>*+*{margin-top:10px!important}
           unsubscribe = null;
           cloudReady = false;
           clearTimeout(pushTimer);
+          delBtn.hidden = !user;
           cloudLabel(user ? `خروج من Google (${user.displayName || user.email})` : 'تسجيل الدخول بحساب Google');
           if (user) watch(user.uid);
         });
@@ -999,7 +1060,7 @@ main>*+*{margin-top:10px!important}
       document.getElementById('headerUserName').textContent = name;
       const av = document.getElementById('headerAvatar');
       if (db.profile.avatar) {
-        av.innerHTML = `<img src="${esc(db.profile.avatar)}" class="w-full h-full object-cover" alt="صورة المستخدم" />`;
+        av.innerHTML = `<img src="${esc(db.profile.avatar)}" class="w-full h-full object-cover" alt="صورة المستخدم" referrerpolicy="no-referrer" />`;
       } else {
         av.textContent = name.charAt(0) || '؟';
       }

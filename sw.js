@@ -1,5 +1,5 @@
-const C = 'mahami-v16';
-const LOCAL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const C = 'mahami-v19';
+const LOCAL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'privacy.html'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(LOCAL.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
