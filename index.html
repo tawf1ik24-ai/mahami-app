@@ -2185,7 +2185,7 @@ header.surface{border-bottom:3px double #b8903f!important}
 <script>
 /* أغلفة المكتبة: تُجلب عند الضغط فقط وتُحفظ على الجهاز */
 (function () {
-  var grid = document.getElementById('libraryGrid'), found = {};
+  var grid = document.getElementById('libraryGrid');
   var K = function (id) { return 'mahami_cover2_' + id; };
   var get = function (id) { try { return localStorage.getItem(K(id)); } catch (e) { return null; } };
   var json = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
@@ -2194,10 +2194,10 @@ header.surface{border-bottom:3px double #b8903f!important}
   function norm(s) { return String(s || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase(); }
   function same(found, title) { var a = ' ' + norm(found) + ' ', b = ' ' + norm(title) + ' '; return a.indexOf(b) === 0; }
   function google(title, author) {
-    var q = 'intitle:"' + title + '"' + (author ? ' inauthor:"' + author + '"' : '');
+    var q = title + (author ? ' ' + author : '');
     return json('https://www.googleapis.com/books/v1/volumes?maxResults=10&q=' + encodeURIComponent(q)).then(function (d) {
       return ((d && d.items) || []).map(function (x) { return x.volumeInfo; })
-        .filter(function (v) { return v.imageLinks && same(v.title, title); })
+        .filter(function (v) { return v.imageLinks; })
         .map(function (v) { return v.imageLinks.thumbnail.replace('http:', 'https:').replace('&edge=curl', ''); });
     });
   }
@@ -2212,8 +2212,8 @@ header.surface{border-bottom:3px double #b8903f!important}
     var q = encodeURIComponent(title), jobs = [];
     if (type === 'book') {
       jobs.push(google(title, author));
-      jobs.push(json('https://openlibrary.org/search.json?limit=4&fields=cover_i,title&title=' + q + (author ? '&author=' + encodeURIComponent(author) : ''))
-        .then(function (d) { return ((d && d.docs) || []).filter(function (x) { return x.cover_i && same(x.title, title); }).map(function (x) { return 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg'; }); }));
+      jobs.push(json('https://openlibrary.org/search.json?limit=8&fields=cover_i&q=' + q + (author ? encodeURIComponent(' ' + author) : ''))
+        .then(function (d) { return ((d && d.docs) || []).filter(function (x) { return x.cover_i; }).map(function (x) { return 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg'; }); }));
     }
     if (type === 'series') {
       jobs.push(json('https://api.tvmaze.com/search/shows?q=' + q)
@@ -2237,66 +2237,81 @@ header.surface{border-bottom:3px double #b8903f!important}
       img.src = url;
     });
   }
-  function load(id, btn) {
+  function save(id, data) {
+    try { localStorage.setItem(K(id), data); } catch (e) { notify('لا توجد مساحة لحفظ الصورة'); }
+    close(); draw();
+  }
+  var panel;
+  function close() { if (panel) panel.remove(); panel = null; }
+  function el(tag, parent, css, text) {
+    var x = parent.appendChild(document.createElement(tag));
+    if (css) x.style.cssText = css;
+    if (text) x.textContent = text;
+    return x;
+  }
+  function open(id) {
     var it = db.library.find(function (x) { return x.id === id; });
     if (!it) return;
-    if (!navigator.onLine) return notify('يلزم الإنترنت لجلب الغلاف');
-    btn.disabled = true; btn.textContent = 'جارٍ البحث...';
-    var key = id + it.title + it.author;
-    var job = found[key] ? Promise.resolve(found[key]) : search(it.type, it.title, it.author).then(function (l) { if (l.length) found[key] = { list: l, i: 0 }; return found[key]; });
-    function next(f, tries) {
-      if (!f || tries >= f.list.length) { notify('لم أجد غلافًا، جرّب كتابة الاسم كاملًا'); return draw(true); }
-      var url = f.list[f.i++ % f.list.length];
-      return shrink(url).then(function (data) {
-        try { localStorage.setItem(K(id), data); } catch (e) { notify('لا توجد مساحة لحفظ الغلاف'); }
-        draw(true);
-      }, function () {
-        if (url.indexOf('books.google') < 0) return next(f, tries + 1);
-        try { localStorage.setItem(K(id), url); } catch (e) {}
-        draw(true);
+    if (!navigator.onLine) return notify('يلزم الإنترنت للبحث عن الصورة');
+    close();
+    panel = el('div', document.body, 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px');
+    var box = el('div', panel, 'width:100%;max-width:420px;max-height:85%;overflow:auto;padding:14px');
+    box.className = 'surface';
+    el('h3', box, 'font-size:1.1rem;margin-bottom:8px', 'اختر الصورة المناسبة: ' + it.title);
+    var msg = el('p', box, '', 'جارٍ البحث...');
+    var list = el('div', box, 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0');
+    var web = el('a', box, 'display:block;margin:6px 0;text-decoration:underline', '🌐 ابحث في صور Google');
+    web.href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(it.title + ' ' + (it.author || '') + ' غلاف');
+    web.target = '_blank'; web.rel = 'noopener';
+    var pick = el('label', box, 'display:block;margin:6px 0;padding:9px;text-align:center', '📁 اختيار صورة محفوظة');
+    pick.className = 'btn-lite';
+    var input = el('input', pick, 'display:none');
+    input.type = 'file'; input.accept = 'image/*';
+    input.onchange = function () {
+      if (!input.files[0]) return;
+      var u = URL.createObjectURL(input.files[0]);
+      shrink(u).then(function (d) { URL.revokeObjectURL(u); save(id, d); }, function () { notify('تعذر قراءة الصورة'); });
+    };
+    var x = el('button', box, 'width:100%;padding:9px', 'إغلاق');
+    x.className = 'btn-lite'; x.onclick = close;
+    var mine = panel;
+    search(it.type, it.title, it.author).then(function (urls) {
+      if (panel !== mine) return;
+      urls = urls.filter(function (u, i) { return urls.indexOf(u) === i; }).slice(0, 12);
+      msg.textContent = urls.length ? 'اضغط على الصورة التي تريدها' : 'لم أجد صورًا. جرّب صور Google، واحفظ الصورة ثم اخترها من هنا.';
+      urls.forEach(function (url) {
+        var img = el('img', list, 'width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer');
+        img.alt = 'صورة مقترحة'; img.src = url;
+        img.onerror = function () { img.remove(); };
+        img.onclick = function () { shrink(url).then(function (d) { save(id, d); }, function () { save(id, url); }); };
       });
-    }
-    job.then(function (f) { return next(f, 0); });
+    });
   }
-  function draw(reset) {
+  function draw() {
     grid.querySelectorAll('.lib-card').forEach(function (card) {
       var edit = card.querySelector('[data-lib-action="edit"]'), box = card.querySelector('.lib-icon');
       if (!edit || !box) return;
-      var id = edit.dataset.id, src = get(id), btn = card.querySelector('.cover-btn');
-      if (!btn) {
-        btn = document.createElement('button');
+      var id = edit.dataset.id, src = get(id);
+      if (!card.querySelector('.cover-btn')) {
+        var btn = document.createElement('button');
         btn.className = 'btn-lite cover-btn';
-        btn.onclick = function () { load(id, btn); };
+        btn.textContent = '🔎 بحث عن صورة';
+        btn.onclick = function () { open(id); };
         edit.parentNode.insertBefore(btn, edit);
-        var pick = document.createElement('label');
-        pick.className = 'btn-lite';
-        pick.textContent = '📷 من الهاتف';
-        var input = pick.appendChild(document.createElement('input'));
-        input.type = 'file'; input.accept = 'image/*'; input.style.display = 'none';
-        input.onchange = function () {
-          if (!input.files[0]) return;
-          var u = URL.createObjectURL(input.files[0]);
-          shrink(u).then(function (data) {
-            try { localStorage.setItem(K(id), data); } catch (e) { notify('لا توجد مساحة لحفظ الغلاف'); }
-            URL.revokeObjectURL(u); draw(true);
-          }, function () { notify('تعذر قراءة الصورة'); });
-        };
-        edit.parentNode.insertBefore(pick, edit);
-      }
-      if (reset || !btn.textContent) { btn.disabled = false; btn.textContent = src ? '🔄 غلاف آخر' : '🖼️ غلاف'; }
-      if (src && !box.querySelector('img')) {
-        box.style.overflow = 'hidden'; box.style.position = 'relative';
-        box.textContent = '';
       }
       if (src) {
-        var img = box.querySelector('img') || box.appendChild(document.createElement('img'));
-        img.alt = ''; img.style.cssText = 'position:absolute;inset:0;top:0;left:0;width:100%;height:100%;object-fit:cover';
+        var img = box.querySelector('img');
+        if (!img) {
+          box.textContent = ''; box.style.overflow = 'hidden'; box.style.position = 'relative';
+          img = box.appendChild(document.createElement('img'));
+          img.alt = ''; img.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover';
+        }
         if (img.getAttribute('src') !== src) img.src = src;
       }
     });
   }
-  new MutationObserver(function () { draw(false); }).observe(grid, { childList: true });
-  draw(false);
+  new MutationObserver(draw).observe(grid, { childList: true });
+  draw();
 })();
 </script>
 </body>
