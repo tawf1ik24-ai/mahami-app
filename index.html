@@ -2204,10 +2204,10 @@ header.surface{border-bottom:3px double #b8903f!important}
     });
   }
   function wiki(lang, q, title) {
-    return json('https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=200&pilicense=any&gsrsearch=' + encodeURIComponent(q))
+    return json('https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&prop=pageimages&piprop=thumbnail&pithumbsize=200&pilicense=any&gsrsearch=' + encodeURIComponent(q))
       .then(function (d) {
         var p = d && d.query ? Object.values(d.query.pages) : [];
-        return p.filter(function (x) { return same(x.title, title); }).sort(function (a, b) { return a.index - b.index; }).map(function (x) { return x.thumbnail && x.thumbnail.source; }).filter(Boolean);
+        return p.sort(function (a, b) { return a.index - b.index; }).map(function (x) { return x.thumbnail && x.thumbnail.source; }).filter(Boolean);
       });
   }
   function search(type, title, author) {
@@ -2219,10 +2219,10 @@ header.surface{border-bottom:3px double #b8903f!important}
     }
     if (type === 'series') {
       jobs.push(json('https://api.tvmaze.com/search/shows?q=' + q)
-        .then(function (d) { return (d || []).filter(function (x) { return same(x.show.name, title); }).slice(0, 4).map(function (x) { return x.show.image && x.show.image.medium; }).filter(Boolean); }));
+        .then(function (d) { return (d || []).slice(0, 6).map(function (x) { return x.show.image && x.show.image.medium; }).filter(Boolean); }));
     }
     var word = { book: ['رواية', 'novel'], movie: ['فيلم', 'film'], series: ['مسلسل', 'TV series'] }[type];
-    jobs.push(wiki('ar', title + ' ' + word[0], title), wiki('en', title + ' ' + word[1], title));
+    jobs.push(wiki('ar', title + ' ' + word[0], title), wiki('en', title + ' ' + word[1], title), wiki('ar', title + ' ' + (author || ''), title));
     return Promise.all(jobs).then(function (r) { return [].concat.apply([], r); });
   }
   function shrink(url) {
@@ -2280,7 +2280,7 @@ header.surface{border-bottom:3px double #b8903f!important}
     search(it.type, it.title, it.author).then(function (urls) {
       if (panel !== mine) return;
       urls = urls.filter(function (u, i) { return urls.indexOf(u) === i; }).slice(0, 12);
-      msg.textContent = urls.length ? 'اضغط على الصورة التي تريدها' : 'لم أجد صورًا. جرّب صور Google، واحفظ الصورة ثم اخترها من هنا.';
+      msg.textContent = urls.length ? 'اضغط على الصورة، فتوضع على العمل مباشرة' : 'لم أجد صورًا. جرّب صور Google، واحفظ الصورة ثم اخترها من هنا.';
       urls.forEach(function (url) {
         var img = el('img', list, 'width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer');
         img.alt = 'صورة مقترحة'; img.src = url;
