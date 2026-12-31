@@ -1393,7 +1393,7 @@ header.surface{border-bottom:3px double #b8903f!important}
               ${it.type === 'book' && it.author ? `<div class="lib-author">✍️ ${esc(it.author)}</div>` : ''}
               <div class="lib-meta"><span class="${done ? 'lib-done' : ''}">${state}</span>${movie ? '' : `<span class="text-amber-500">${'★'.repeat(it.rating || 3)}</span>`}${date ? `<span>📅 ${date}</span>` : ''}</div>
               <div class="lib-actions">
-                <button data-lib-action="toggle" data-id="${esc(it.id)}" class="${done ? 'btn-lite' : 'btn-primary'}">${done ? (movie ? 'لم أشاهده' : 'إلغاء الإكمال') : (movie ? '✓ شاهدته' : '✓ تم')}</button>
+                ${done && !movie ? '' : `<button data-lib-action="toggle" data-id="${esc(it.id)}" class="${done ? 'btn-lite' : 'btn-primary'}">${done ? 'لم أشاهده' : (movie ? '✓ شاهدته' : '✓ تم')}</button>`}
                 <button data-lib-action="edit" data-id="${esc(it.id)}" class="btn-lite">تعديل</button>
                 <button data-lib-action="del" data-id="${esc(it.id)}" class="btn-lite text-red-500" aria-label="حذف">✕</button>
               </div>
@@ -2186,29 +2186,41 @@ header.surface{border-bottom:3px double #b8903f!important}
 /* أغلفة المكتبة: تُجلب عند الضغط فقط وتُحفظ على الجهاز */
 (function () {
   var grid = document.getElementById('libraryGrid'), found = {};
-  var K = function (id) { return 'mahami_cover_' + id; };
+  var K = function (id) { return 'mahami_cover2_' + id; };
   var get = function (id) { try { return localStorage.getItem(K(id)); } catch (e) { return null; } };
   var json = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
 
-  function wiki(lang, q) {
+  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('mahami_cover_') === 0) localStorage.removeItem(k); }); } catch (e) {}
+  function norm(s) { return String(s || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase(); }
+  function same(found, title) { var a = ' ' + norm(found) + ' ', b = ' ' + norm(title) + ' '; return a.indexOf(b) === 0; }
+  function google(title, author) {
+    var q = 'intitle:"' + title + '"' + (author ? ' inauthor:"' + author + '"' : '');
+    return json('https://www.googleapis.com/books/v1/volumes?maxResults=10&q=' + encodeURIComponent(q)).then(function (d) {
+      return ((d && d.items) || []).map(function (x) { return x.volumeInfo; })
+        .filter(function (v) { return v.imageLinks && same(v.title, title); })
+        .map(function (v) { return v.imageLinks.thumbnail.replace('http:', 'https:').replace('&edge=curl', ''); });
+    });
+  }
+  function wiki(lang, q, title) {
     return json('https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=200&pilicense=any&gsrsearch=' + encodeURIComponent(q))
       .then(function (d) {
         var p = d && d.query ? Object.values(d.query.pages) : [];
-        return p.sort(function (a, b) { return a.index - b.index; }).map(function (x) { return x.thumbnail && x.thumbnail.source; }).filter(Boolean);
+        return p.filter(function (x) { return same(x.title, title); }).sort(function (a, b) { return a.index - b.index; }).map(function (x) { return x.thumbnail && x.thumbnail.source; }).filter(Boolean);
       });
   }
   function search(type, title, author) {
     var q = encodeURIComponent(title), jobs = [];
     if (type === 'book') {
-      jobs.push(json('https://openlibrary.org/search.json?limit=4&fields=cover_i&title=' + q + (author ? '&author=' + encodeURIComponent(author) : ''))
-        .then(function (d) { return ((d && d.docs) || []).filter(function (x) { return x.cover_i; }).map(function (x) { return 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg'; }); }));
+      jobs.push(google(title, author));
+      jobs.push(json('https://openlibrary.org/search.json?limit=4&fields=cover_i,title&title=' + q + (author ? '&author=' + encodeURIComponent(author) : ''))
+        .then(function (d) { return ((d && d.docs) || []).filter(function (x) { return x.cover_i && same(x.title, title); }).map(function (x) { return 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg'; }); }));
     }
     if (type === 'series') {
       jobs.push(json('https://api.tvmaze.com/search/shows?q=' + q)
-        .then(function (d) { return (d || []).slice(0, 4).map(function (x) { return x.show.image && x.show.image.medium; }).filter(Boolean); }));
+        .then(function (d) { return (d || []).filter(function (x) { return same(x.show.name, title); }).slice(0, 4).map(function (x) { return x.show.image && x.show.image.medium; }).filter(Boolean); }));
     }
     var word = { book: ['رواية', 'novel'], movie: ['فيلم', 'film'], series: ['مسلسل', 'TV series'] }[type];
-    jobs.push(wiki('ar', title + ' ' + word[0]), wiki('en', title + ' ' + word[1]));
+    jobs.push(wiki('ar', title + ' ' + word[0], title), wiki('en', title + ' ' + word[1], title));
     return Promise.all(jobs).then(function (r) { return [].concat.apply([], r); });
   }
   function shrink(url) {
@@ -2238,7 +2250,11 @@ header.surface{border-bottom:3px double #b8903f!important}
       return shrink(url).then(function (data) {
         try { localStorage.setItem(K(id), data); } catch (e) { notify('لا توجد مساحة لحفظ الغلاف'); }
         draw(true);
-      }, function () { return next(f, tries + 1); });
+      }, function () {
+        if (url.indexOf('books.google') < 0) return next(f, tries + 1);
+        try { localStorage.setItem(K(id), url); } catch (e) {}
+        draw(true);
+      });
     }
     job.then(function (f) { return next(f, 0); });
   }
@@ -2252,6 +2268,20 @@ header.surface{border-bottom:3px double #b8903f!important}
         btn.className = 'btn-lite cover-btn';
         btn.onclick = function () { load(id, btn); };
         edit.parentNode.insertBefore(btn, edit);
+        var pick = document.createElement('label');
+        pick.className = 'btn-lite';
+        pick.textContent = '📷 من الهاتف';
+        var input = pick.appendChild(document.createElement('input'));
+        input.type = 'file'; input.accept = 'image/*'; input.style.display = 'none';
+        input.onchange = function () {
+          if (!input.files[0]) return;
+          var u = URL.createObjectURL(input.files[0]);
+          shrink(u).then(function (data) {
+            try { localStorage.setItem(K(id), data); } catch (e) { notify('لا توجد مساحة لحفظ الغلاف'); }
+            URL.revokeObjectURL(u); draw(true);
+          }, function () { notify('تعذر قراءة الصورة'); });
+        };
+        edit.parentNode.insertBefore(pick, edit);
       }
       if (reset || !btn.textContent) { btn.disabled = false; btn.textContent = src ? '🔄 غلاف آخر' : '🖼️ غلاف'; }
       if (src && !box.querySelector('img')) {
