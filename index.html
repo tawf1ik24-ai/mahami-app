@@ -508,7 +508,7 @@ header.surface{border-bottom:3px double #b8903f!important}
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-extrabold">مكتبتي</h2>
-            <p class="text-xs" style="color: var(--muted);">أقسام منظمة للكتب، الأفلام، والمسلسلات مع تتبع التقدم والتقييم</p>
+            <p class="text-xs" style="color: var(--muted);">أقسام منظمة للكتب، الأفلام، والمسلسلات مع متابعة ما قرأت وما شاهدت</p>
           </div>
           <button id="openLibModalBtn" class="btn-primary px-4 py-2 rounded-xl text-sm font-bold">+ إضافة عمل</button>
         </div>
@@ -1333,7 +1333,7 @@ header.surface{border-bottom:3px double #b8903f!important}
 
     // الفيلم: مكتمل أو غير مكتمل فقط
     function fitLibForm() {
-      const movie = document.getElementById('libType').value === 'movie';
+      const movie = document.getElementById('libType').value !== 'book';
       document.getElementById('libCurrent').closest('.grid').style.display = movie ? 'none' : '';
       const st = document.getElementById('libStatus');
       const type = document.getElementById('libType').value;
@@ -1382,7 +1382,7 @@ header.surface{border-bottom:3px double #b8903f!important}
         const total = Math.max(1, Number(it.total) || 1);
         const current = Math.min(total, Math.max(0, Number(it.current) || 0));
         const pct = Math.min(100, Math.round((current / total) * 100));
-        const movie = it.type === 'movie';
+        const movie = it.type !== 'book';
         const done = it.status === 'completed';
         const icons = { book: '📚', movie: '🎬', series: '📺' };
         const date = done && it.completedAt ? new Date(it.completedAt + 'T12:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -1395,7 +1395,7 @@ header.surface{border-bottom:3px double #b8903f!important}
               ${it.type === 'book' && it.author ? `<div class="lib-author">✍️ ${esc(it.author)}</div>` : ''}
               <div class="lib-meta"><span class="${done ? 'lib-done' : ''}">${state}</span>${movie ? '' : `<span class="text-amber-500">${'★'.repeat(it.rating || 3)}</span>`}${date ? `<span>📅 ${date}</span>` : ''}</div>
               <div class="lib-actions">
-                ${done && !movie ? '' : `<button data-lib-action="toggle" data-id="${esc(it.id)}" class="${done ? 'btn-lite' : 'btn-primary'}">${done ? 'لم أشاهده' : (movie ? '✓ شاهدته' : '✓ تم')}</button>`}
+                ${!movie ? '' : `<button data-lib-action="toggle" data-id="${esc(it.id)}" class="${done ? 'btn-lite' : 'btn-primary'}">${done ? 'لم أشاهده' : '✓ شاهدته'}</button>`}
                 <button data-lib-action="edit" data-id="${esc(it.id)}" class="btn-lite">تعديل</button>
                 <button data-lib-action="del" data-id="${esc(it.id)}" class="btn-lite text-red-500" aria-label="حذف">✕</button>
               </div>
@@ -2117,7 +2117,7 @@ header.surface{border-bottom:3px double #b8903f!important}
       ['رتّب مهامك', 'مهامك مرقمة بترتيب إضافتها. اضغط «تم»، واسحب ⠿ للترتيب، و🔁 لتتجدد كل يوم.'],
       ['ملاحظات وتذكير', 'ثبّت ما يهمك، وحدد موعداً وأضفه إلى تقويم هاتفك.'],
       ['جداولك', 'اكتب في الخانات، وكبّر بإصبعين، وصدّر صورة أو PDF.'],
-      ['مكتبتك', 'قسم لكل من الكتب والأفلام والمسلسلات، مع التقدم والكاتب.'],
+      ['مكتبتك', 'قسم لكل من الكتب والأفلام والمسلسلات، مع حالة كل عمل والكاتب.'],
       ['القائمة ☰', 'سجّل بحساب Google لتحفظ بياناتك، وغيّر الألوان، وأعد هذه الجولة متى شئت.']
     ];
     let slide = 0;
@@ -2340,20 +2340,6 @@ header.surface{border-bottom:3px double #b8903f!important}
       return;
     }
   });
-  var grid = document.getElementById('libraryGrid');
-  function add() {
-    grid.querySelectorAll('.lib-actions').forEach(function (row) {
-      if (row.querySelector('.lib-copy')) return;
-      var b = row.appendChild(document.createElement('button'));
-      b.className = 'btn-lite lib-copy'; b.textContent = 'نسخ';
-      b.onclick = function () {
-        var card = row.closest('.lib-card'), t = card.querySelector('h4').textContent, a = card.querySelector('.lib-author');
-        copy(a ? t + ' - ' + a.textContent.replace('✍️', '').trim() : t);
-      };
-    });
-  }
-  new MutationObserver(add).observe(grid, { childList: true });
-  add();
 })();
 </script>
 </body>
