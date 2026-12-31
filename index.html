@@ -341,6 +341,7 @@ header.surface{border-bottom:3px double #b8903f!important}
           </button>
         <button id="menuBtn" class="btn-lite px-3 py-2 rounded-xl text-xl leading-none" aria-label="القائمة" aria-expanded="false">☰</button>
         <div id="topMenu" class="surface" hidden>
+          <button id="installBtn" class="btn-lite rounded-xl text-xs font-bold" style="order:7;padding:10px 12px" hidden>📲 تثبيت التطبيق</button>
           <button id="tourBtn" class="btn-lite rounded-xl text-xs font-semibold" style="order:8">❔ <span>كيف أستخدم التطبيق؟</span></button>
           <a href="privacy.html" class="btn-lite rounded-xl text-xs font-semibold" style="padding:10px 12px">🔒 سياسة الخصوصية</a>
           <button id="deleteAccountBtn" class="btn-lite rounded-xl text-xs font-bold text-red-500" style="order:9" hidden>🗑️ حذف حسابي وبياناتي</button>
@@ -2340,6 +2341,32 @@ header.surface{border-bottom:3px double #b8903f!important}
       return;
     }
   });
+})();
+</script>
+<script>
+/* تثبيت التطبيق على الشاشة الرئيسية */
+(function () {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone || document.referrer.indexOf('android-app://') === 0) return;
+  var ask = null, ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var menu = document.getElementById('installBtn');
+  var bar = document.body.appendChild(document.createElement('div'));
+  bar.className = 'surface';
+  bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:40;padding:10px;display:none;gap:8px;align-items:center';
+  bar.innerHTML = '<img src="icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px"><button type="button" class="btn-primary rounded-xl" style="flex:1;padding:10px;font-weight:700">📲 ثبّت تطبيق مهامي</button><button type="button" class="btn-lite rounded-xl" style="padding:10px" aria-label="إغلاق">✕</button>';
+  var go = bar.querySelectorAll('button')[0], x = bar.querySelectorAll('button')[1];
+  function hidden() { try { return localStorage.getItem('mahami_noinstall'); } catch (e) { return null; } }
+  function install() {
+    if (ask) { ask.prompt(); ask = null; bar.style.display = 'none'; return; }
+    alert(ios ? 'على الآيفون:\n١) افتح الرابط في Safari\n٢) اضغط زر المشاركة (مربع فيه سهم لأعلى)\n٣) اختر «إضافة إلى الشاشة الرئيسية»\n٤) اضغط «إضافة»'
+      : 'على أندرويد:\n١) افتح الرابط في Chrome، لا من داخل واتساب أو فيسبوك\n٢) اضغط ⋮\n٣) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»');
+  }
+  go.onclick = menu.onclick = install;
+  x.onclick = function () { bar.style.display = 'none'; try { localStorage.setItem('mahami_noinstall', '1'); } catch (e) {} };
+  menu.hidden = false;
+  if (!hidden()) bar.style.display = 'flex';
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; if (!hidden()) bar.style.display = 'flex'; });
+  window.addEventListener('appinstalled', function () { bar.style.display = 'none'; menu.hidden = true; });
 })();
 </script>
 </body>
