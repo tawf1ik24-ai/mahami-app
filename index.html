@@ -759,7 +759,7 @@ header.surface{border-bottom:3px double #b8903f!important}
           <option value="planned">قائمة الانتظار</option>
         </select>
       </div>
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-2 gap-2" style="display:none">
         <div>
           <label class="block text-xs font-bold mb-1">المنجز</label>
           <input id="libCurrent" type="number" min="0" value="0" class="input-base w-full rounded-xl px-3 py-2 text-sm" />
@@ -1392,9 +1392,8 @@ header.surface{border-bottom:3px double #b8903f!important}
               <h4>${esc(it.title)}</h4>
               ${it.type === 'book' && it.author ? `<div class="lib-author">✍️ ${esc(it.author)}</div>` : ''}
               <div class="lib-meta"><span class="${done ? 'lib-done' : ''}">${state}</span>${movie ? '' : `<span class="text-amber-500">${'★'.repeat(it.rating || 3)}</span>`}${date ? `<span>📅 ${date}</span>` : ''}</div>
-              ${movie || done ? '' : `<div class="lib-bar"><i style="width:${pct}%"></i></div><div class="lib-meta"><span>${current} من ${total}</span><span>${pct}%</span></div>`}
               <div class="lib-actions">
-                ${movie ? `<button data-lib-action="toggle" data-id="${esc(it.id)}" class="${done ? 'btn-lite' : 'btn-primary'}">${done ? 'لم أشاهده' : '✓ شاهدته'}</button>` : done ? '' : `<button data-lib-action="inc" data-id="${esc(it.id)}" class="btn-primary">+1 تقدم</button>`}
+                <button data-lib-action="toggle" data-id="${esc(it.id)}" class="${done ? 'btn-lite' : 'btn-primary'}">${done ? (movie ? 'لم أشاهده' : 'إلغاء الإكمال') : (movie ? '✓ شاهدته' : '✓ تم')}</button>
                 <button data-lib-action="edit" data-id="${esc(it.id)}" class="btn-lite">تعديل</button>
                 <button data-lib-action="del" data-id="${esc(it.id)}" class="btn-lite text-red-500" aria-label="حذف">✕</button>
               </div>
@@ -2181,6 +2180,93 @@ header.surface{border-bottom:3px double #b8903f!important}
       return;
     }
   }, true);
+})();
+</script>
+<script>
+/* أغلفة المكتبة: تُجلب عند الضغط فقط وتُحفظ على الجهاز */
+(function () {
+  var grid = document.getElementById('libraryGrid'), found = {};
+  var K = function (id) { return 'mahami_cover_' + id; };
+  var get = function (id) { try { return localStorage.getItem(K(id)); } catch (e) { return null; } };
+  var json = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+
+  function wiki(lang, q) {
+    return json('https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=200&pilicense=any&gsrsearch=' + encodeURIComponent(q))
+      .then(function (d) {
+        var p = d && d.query ? Object.values(d.query.pages) : [];
+        return p.sort(function (a, b) { return a.index - b.index; }).map(function (x) { return x.thumbnail && x.thumbnail.source; }).filter(Boolean);
+      });
+  }
+  function search(type, title, author) {
+    var q = encodeURIComponent(title), jobs = [];
+    if (type === 'book') {
+      jobs.push(json('https://openlibrary.org/search.json?limit=4&fields=cover_i&title=' + q + (author ? '&author=' + encodeURIComponent(author) : ''))
+        .then(function (d) { return ((d && d.docs) || []).filter(function (x) { return x.cover_i; }).map(function (x) { return 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg'; }); }));
+    }
+    if (type === 'series') {
+      jobs.push(json('https://api.tvmaze.com/search/shows?q=' + q)
+        .then(function (d) { return (d || []).slice(0, 4).map(function (x) { return x.show.image && x.show.image.medium; }).filter(Boolean); }));
+    }
+    var word = { book: ['رواية', 'novel'], movie: ['فيلم', 'film'], series: ['مسلسل', 'TV series'] }[type];
+    jobs.push(wiki('ar', title + ' ' + word[0]), wiki('en', title + ' ' + word[1]));
+    return Promise.all(jobs).then(function (r) { return [].concat.apply([], r); });
+  }
+  function shrink(url) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        var c = document.createElement('canvas');
+        c.width = 160; c.height = Math.round(160 * img.height / img.width);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = rej;
+      img.src = url;
+    });
+  }
+  function load(id, btn) {
+    var it = db.library.find(function (x) { return x.id === id; });
+    if (!it) return;
+    if (!navigator.onLine) return notify('يلزم الإنترنت لجلب الغلاف');
+    btn.disabled = true; btn.textContent = 'جارٍ البحث...';
+    var key = id + it.title + it.author;
+    var job = found[key] ? Promise.resolve(found[key]) : search(it.type, it.title, it.author).then(function (l) { if (l.length) found[key] = { list: l, i: 0 }; return found[key]; });
+    function next(f, tries) {
+      if (!f || tries >= f.list.length) { notify('لم أجد غلافًا، جرّب كتابة الاسم كاملًا'); return draw(true); }
+      var url = f.list[f.i++ % f.list.length];
+      return shrink(url).then(function (data) {
+        try { localStorage.setItem(K(id), data); } catch (e) { notify('لا توجد مساحة لحفظ الغلاف'); }
+        draw(true);
+      }, function () { return next(f, tries + 1); });
+    }
+    job.then(function (f) { return next(f, 0); });
+  }
+  function draw(reset) {
+    grid.querySelectorAll('.lib-card').forEach(function (card) {
+      var edit = card.querySelector('[data-lib-action="edit"]'), box = card.querySelector('.lib-icon');
+      if (!edit || !box) return;
+      var id = edit.dataset.id, src = get(id), btn = card.querySelector('.cover-btn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.className = 'btn-lite cover-btn';
+        btn.onclick = function () { load(id, btn); };
+        edit.parentNode.insertBefore(btn, edit);
+      }
+      if (reset || !btn.textContent) { btn.disabled = false; btn.textContent = src ? '🔄 غلاف آخر' : '🖼️ غلاف'; }
+      if (src && !box.querySelector('img')) {
+        box.style.overflow = 'hidden'; box.style.position = 'relative';
+        box.textContent = '';
+      }
+      if (src) {
+        var img = box.querySelector('img') || box.appendChild(document.createElement('img'));
+        img.alt = ''; img.style.cssText = 'position:absolute;inset:0;top:0;left:0;width:100%;height:100%;object-fit:cover';
+        if (img.getAttribute('src') !== src) img.src = src;
+      }
+    });
+  }
+  new MutationObserver(function () { draw(false); }).observe(grid, { childList: true });
+  draw(false);
 })();
 </script>
 </body>
