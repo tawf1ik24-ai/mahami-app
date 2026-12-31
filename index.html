@@ -2196,12 +2196,39 @@ header.surface{border-bottom:3px double #b8903f!important}
   try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('mahami_cover_') === 0) localStorage.removeItem(k); }); } catch (e) {}
   function norm(s) { return String(s || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase(); }
   function same(found, title) { var a = ' ' + norm(found) + ' ', b = ' ' + norm(title) + ' '; return a.indexOf(b) === 0; }
-  function google(title, author) {
-    var q = title + (author ? ' ' + author : '');
-    return json('https://www.googleapis.com/books/v1/volumes?maxResults=10&q=' + encodeURIComponent(q)).then(function (d) {
-      return ((d && d.items) || []).map(function (x) { return x.volumeInfo; })
-        .filter(function (v) { return v.imageLinks; })
-        .map(function (v) { return v.imageLinks.thumbnail.replace('http:', 'https:').replace('&edge=curl', ''); });
+  // الكتب: أغلفة من قواعد الكتب فقط، والأقرب لاسم الكتاب أولاً
+  var down = 0, exact = false;
+  function words(s) { return norm(s).split(' ').map(function (w) { return w.replace(/^ال(?=..)/, ''); }); }
+  // كل كلمات الاسم الأقصر موجودة في الآخر (العنوان الفرعي أو «ال» لا يمنعان المطابقة)
+  function close_(found, title) {
+    var a = words(found), b = words(title);
+    var small = a.length < b.length ? a : b, big = small === a ? b : a;
+    return small.join('') !== '' && (small.length > 1 || small === b || big.length < 3) && small.every(function (w) { return big.indexOf(w) > -1; });
+  }
+  function ask(u) { return json(u).then(function (d) { if (!d) down++; return d || {}; }); }
+  function google(q) {
+    return ask('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=20&q=' + encodeURIComponent(q)).then(function (d) {
+      return (d.items || []).map(function (x) { return x.volumeInfo; })
+        .filter(function (v) { return v.imageLinks && v.imageLinks.thumbnail; })
+        .map(function (v) { return { t: v.title, u: v.imageLinks.thumbnail.replace('http:', 'https:').replace('&edge=curl', '') }; });
+    });
+  }
+  function openLibrary(q) {
+    return ask('https://openlibrary.org/search.json?limit=20&fields=title,cover_i&q=' + encodeURIComponent(q)).then(function (d) {
+      return (d.docs || []).filter(function (x) { return x.cover_i; })
+        .map(function (x) { return { t: x.title, u: 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg' }; });
+    });
+  }
+  function books(title, author) {
+    down = 0;
+    var full = title + (author ? ' ' + author : '');
+    var jobs = [google('intitle:"' + title + '"'), google(full), openLibrary(full)];
+    if (author) jobs.push(openLibrary(title));
+    return Promise.all(jobs).then(function (r) {
+      var all = [].concat.apply([], r);
+      var good = all.filter(function (x) { return close_(x.t, title); });
+      exact = good.length > 0;
+      return (exact ? good : all).map(function (x) { return x.u; });
     });
   }
   function wiki(lang, q, title) {
@@ -2213,16 +2240,12 @@ header.surface{border-bottom:3px double #b8903f!important}
   }
   function search(type, title, author) {
     var q = encodeURIComponent(title), jobs = [];
-    if (type === 'book') {
-      jobs.push(google(title, author));
-      jobs.push(json('https://openlibrary.org/search.json?limit=8&fields=cover_i&q=' + q + (author ? encodeURIComponent(' ' + author) : ''))
-        .then(function (d) { return ((d && d.docs) || []).filter(function (x) { return x.cover_i; }).map(function (x) { return 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg'; }); }));
-    }
+    if (type === 'book') return books(title, author);
     if (type === 'series') {
       jobs.push(json('https://api.tvmaze.com/search/shows?q=' + q)
         .then(function (d) { return (d || []).slice(0, 6).map(function (x) { return x.show.image && x.show.image.medium; }).filter(Boolean); }));
     }
-    var word = { book: ['رواية', 'novel'], movie: ['فيلم', 'film'], series: ['مسلسل', 'TV series'] }[type];
+    var word = { movie: ['فيلم', 'film'], series: ['مسلسل', 'TV series'] }[type];
     jobs.push(wiki('ar', title + ' ' + word[0], title), wiki('en', title + ' ' + word[1], title), wiki('ar', title + ' ' + (author || ''), title));
     return Promise.all(jobs).then(function (r) { return [].concat.apply([], r); });
   }
@@ -2281,7 +2304,10 @@ header.surface{border-bottom:3px double #b8903f!important}
     search(it.type, it.title, it.author).then(function (urls) {
       if (panel !== mine) return;
       urls = urls.filter(function (u, i) { return urls.indexOf(u) === i; }).slice(0, 12);
-      msg.textContent = urls.length ? 'اضغط على الصورة، فتوضع على العمل مباشرة' : 'لم أجد صورًا. جرّب صور Google، واحفظ الصورة ثم اخترها من هنا.';
+      msg.textContent = urls.length
+        ? (it.type === 'book' && !exact ? 'لم أجد عنواناً مطابقاً، وهذه أقرب الأغلفة. اضغط المناسب' : 'اضغط على الصورة، فتوضع على العمل مباشرة')
+        : it.type === 'book' && down ? 'خدمة البحث لم تستجب الآن. حاول بعد قليل، أو استخدم صور Google.'
+        : 'لم أجد صورة لهذا العمل في قواعد البيانات. ابحث في صور Google، واحفظ الصورة ثم اخترها من هنا.';
       urls.forEach(function (url) {
         var img = el('img', list, 'width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer');
         img.alt = 'صورة مقترحة'; img.src = url;
