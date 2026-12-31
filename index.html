@@ -1184,6 +1184,7 @@ header.surface{border-bottom:3px double #b8903f!important}
           <div class="flex items-start gap-1"><span class="grip" title="اسحب للترتيب">⠿</span><div class="text-xs sm:text-sm font-semibold break-words leading-relaxed min-w-0 flex-1">${i + 1}. ${esc(t)}</div></div>
           <div class="flex gap-1.5">
             <button data-task-action="done" data-idx="${i}" class="flex-1 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-emerald-600 hover:opacity-90">تم ✓</button>
+            <button type="button" data-copy class="btn-lite px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold">نسخ</button>
             <button data-task-action="del-todo" data-idx="${i}" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-red-600 hover:opacity-90">✕</button>
           </div>
         </div>
@@ -1194,6 +1195,7 @@ header.surface{border-bottom:3px double #b8903f!important}
           <div class="text-xs sm:text-sm line-through break-words leading-relaxed" style="color: var(--muted);">${esc(t)}</div>
           <div class="flex gap-1.5">
             <button data-task-action="undo" data-idx="${i}" class="flex-1 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-amber-600 hover:opacity-90">إرجاع</button>
+            <button type="button" data-copy class="btn-lite px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold">نسخ</button>
             <button data-task-action="del-done" data-idx="${i}" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-red-600 hover:opacity-90">✕</button>
           </div>
         </div>
@@ -1648,7 +1650,7 @@ header.surface{border-bottom:3px double #b8903f!important}
       if (act === 'pin' && n) { n.pinned = !n.pinned; save(); }
       if (act === 'del') { db.notes = db.notes.filter(x => x.id !== id); save(); notify('تم حذف الملاحظة'); }
       if (act === 'copy' && n) {
-        const txt = `${n.title}\n${n.body}`;
+        const txt = n.body || n.title;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(txt).catch(() => {});
         }
@@ -2312,6 +2314,46 @@ header.surface{border-bottom:3px double #b8903f!important}
   }
   new MutationObserver(draw).observe(grid, { childList: true });
   draw();
+})();
+</script>
+<style>body,body *:not(button):not(.grip):not(.nav-tab){-webkit-user-select:text;user-select:text}.grip,button,.nav-tab{-webkit-user-select:none;user-select:none}</style>
+<script>
+/* التحديد والنسخ */
+(function () {
+  document.addEventListener('touchend', function (e) {
+    if (String(window.getSelection())) e.stopPropagation();
+  }, true);
+  function copy(text) {
+    function old() {
+      var a = document.body.appendChild(document.createElement('textarea'));
+      a.value = text; a.select(); document.execCommand('copy'); a.remove();
+      notify('تم النسخ');
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { notify('تم النسخ'); }, old);
+    else old();
+  }
+  document.addEventListener('click', function (e) {
+    var task = e.target.closest('[data-copy]');
+    if (task) {
+      var el = task.closest('.surface-sub').querySelector('.min-w-0');
+      if (el) copy(el.textContent.trim().replace(/^[0-9٠-٩]+\.\s*/, ''));
+      return;
+    }
+  });
+  var grid = document.getElementById('libraryGrid');
+  function add() {
+    grid.querySelectorAll('.lib-actions').forEach(function (row) {
+      if (row.querySelector('.lib-copy')) return;
+      var b = row.appendChild(document.createElement('button'));
+      b.className = 'btn-lite lib-copy'; b.textContent = 'نسخ';
+      b.onclick = function () {
+        var card = row.closest('.lib-card'), t = card.querySelector('h4').textContent, a = card.querySelector('.lib-author');
+        copy(a ? t + ' - ' + a.textContent.replace('✍️', '').trim() : t);
+      };
+    });
+  }
+  new MutationObserver(add).observe(grid, { childList: true });
+  add();
 })();
 </script>
 </body>
