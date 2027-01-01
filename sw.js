@@ -1,4 +1,4 @@
-const C = 'mahami-v40';
+const C = 'mahami-v43';
 const LOCAL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(LOCAL.map(u => new Request(u, { cache: 'reload' })))));
@@ -27,4 +27,10 @@ self.addEventListener('fetch', e => {
   });
   e.respondWith(answer);
   e.waitUntil(answer.then(() => {}).catch(() => {}));
+});
+
+// الضغط على الإشعار يفتح التطبيق
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(all => all.length ? all[0].focus() : self.clients.openWindow('./')));
 });

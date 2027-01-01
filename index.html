@@ -311,6 +311,7 @@ header.surface{border-bottom:3px double #b8903f!important}
 #bottomNav .nav-tab.active{box-shadow:inset 0 3px 0 #b8903f}
 .lib-icon{border-radius:22px 22px 6px 6px;border:1px solid #b8903f}
 </style>
+<style>.rec{background:#dc2626!important;color:#fff!important}#lateBox{border-inline-start:4px solid #f59e0b}#lateBox[hidden],#allowNotify[hidden]{display:none}#taskInput{min-width:0}</style>
 </head>
 <body class="min-h-screen flex flex-col">
 <div id="splash" onclick="this.remove()" style="position:fixed;inset:0;z-index:999;background:#14463c;color:#fbf3e0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center">
@@ -2115,8 +2116,8 @@ header.surface{border-bottom:3px double #b8903f!important}
     // الجولة التعريفية
     const SLIDES = [
       ['أهلاً بك في «مهامي»', 'ترحيب يتجدد بالتاريخين ودعاء اليوم، ونسبة إنجازك أمامك.'],
-      ['رتّب مهامك', 'مهامك مرقمة بترتيب إضافتها. اضغط «تم»، واسحب ⠿ للترتيب، و🔁 لتتجدد كل يوم.'],
-      ['ملاحظات وتذكير', 'ثبّت ما يهمك، وحدد موعداً وأضفه إلى تقويم هاتفك.'],
+      ['رتّب مهامك', 'أضف مهمة بالكتابة أو بصوتك 🎤، واضغط «تم»، واسحب ⠿ للترتيب، و🔁 لتتجدد كل يوم.'],
+      ['ملاحظات وتذكير', 'سجّل ملاحظة بصوتك 🎤، وحدد موعداً وأضفه إلى تقويم هاتفك.'],
       ['جداولك', 'اكتب في الخانات، وكبّر بإصبعين، وصدّر صورة أو PDF.'],
       ['مكتبتك', 'قسم لكل من الكتب والأفلام والمسلسلات، مع حالة كل عمل والكاتب.'],
       ['القائمة ☰', 'سجّل بحساب Google لتحفظ بياناتك، وغيّر الألوان، وأعد هذه الجولة متى شئت.']
@@ -2207,7 +2208,9 @@ header.surface{border-bottom:3px double #b8903f!important}
   }
   function ask(u) { return json(u).then(function (d) { if (!d) down++; return d || {}; }); }
   function google(q) {
-    return ask('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=20&q=' + encodeURIComponent(q)).then(function (d) {
+    var u = 'https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=20&q=' + encodeURIComponent(q);
+    // بمفتاح المشروع أولاً، وإن لم يُفعّل بعد فبدونه
+    return json(u + '&key=' + firebaseConfig.apiKey).then(function (d) { return d || ask(u); }).then(function (d) {
       return (d.items || []).map(function (x) { return x.volumeInfo; })
         .filter(function (v) { return v.imageLinks && v.imageLinks.thumbnail; })
         .map(function (v) { return { t: v.title, u: v.imageLinks.thumbnail.replace('http:', 'https:').replace('&edge=curl', '') }; });
@@ -2393,6 +2396,139 @@ header.surface{border-bottom:3px double #b8903f!important}
   if (!hidden()) bar.style.display = 'flex';
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; if (!hidden()) bar.style.display = 'flex'; });
   window.addEventListener('appinstalled', function () { bar.style.display = 'none'; menu.hidden = true; });
+})();
+</script>
+<script>
+// ===== الإدخال الصوتي وتذكير المهام غير المكتملة =====
+(function () {
+  const $ = id => document.getElementById(id);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let active = null;
+
+  // يستمع مرة واحدة ويعيد النص بالعربية
+  // بلا إنترنت: نفتح لوحة المفاتيح لتستخدم ميكروفونها
+  function useKeyboard(id) {
+    $(id).focus();
+    notify('اضغط ميكروفون لوحة المفاتيح 🎤 وتكلّم');
+  }
+
+  function listen(button, done, fallback) {
+    if (active) return active.stop();
+    if (!SR || !navigator.onLine) return fallback();
+    const r = new SR(), label = button.textContent;
+    let text = '';
+    r.lang = 'ar-EG';
+    r.continuous = false;
+    r.interimResults = true;
+    r.onresult = e => {
+      text = Array.from(e.results).map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+      notify(text);
+    };
+    r.onerror = e => notify(
+      e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'اسمح للتطبيق باستخدام الميكروفون' :
+      e.error === 'no-speech' ? 'لم أسمع صوتاً، قرّب الهاتف وحاول ثانية' : 'تعذر التعرف على الصوت، حاول ثانية');
+    r.onend = () => {
+      active = null;
+      button.textContent = label;
+      button.classList.remove('rec');
+      if (text) done(text);
+    };
+    active = r;
+    button.textContent = '⏹ أستمع...';
+    button.classList.add('rec');
+    try { r.start(); } catch (e) { r.onend(); }
+  }
+
+  function makeButton(id, text, title) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = id; b.textContent = text; b.setAttribute('aria-label', title);
+    b.className = 'btn-lite px-3 py-2 rounded-xl text-sm font-bold shrink-0';
+    return b;
+  }
+
+  // المهام: يكتب الكلام في الخانة لتراجعه ثم تضغط «إضافة»
+  const mic = makeButton('taskMic', '🎤', 'أدخل المهمة بصوتك');
+  $('addTaskBtn').before(mic);
+  mic.onclick = () => listen(mic, text => {
+    const input = $('taskInput');
+    input.value = (input.value.trim() + ' ' + text).trim();
+    input.focus();
+    notify('راجع النص ثم اضغط «إضافة»');
+  }, () => useKeyboard('taskInput'));
+
+  // ملاحظة سريعة: تُحفظ مباشرة ثم تعدّلها متى شئت
+  const quick = makeButton('noteMic', '🎤 ملاحظة صوتية', 'سجّل ملاحظة سريعة بصوتك');
+  $('openNoteModalBtn').before(quick);
+  quick.onclick = () => listen(quick, text => {
+    const words = text.split(' ');
+    const title = words.slice(0, 5).join(' ') + (words.length > 5 ? '…' : '');
+    db.notes.unshift({ id: 'n_' + Date.now(), title, body: text, tag: 'صوتية', reminder: '', color: 'amber', pinned: false });
+    save();
+    notify('حُفظت الملاحظة، ويمكنك تعديلها');
+  }, () => { openNoteModal(null); useKeyboard('noteBodyInput'); });
+
+  // ---------- المهام غير المكتملة ----------
+  const PENDING = 'mahami_pending', TOLD = 'mahami_told';
+  const pendingNow = () => db.lists.reduce((all, l) => all.concat(l.todo), []);
+
+  function systemNotify(body) {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
+    navigator.serviceWorker.ready.then(reg => reg.showNotification('مهامي', { body, icon: 'icon-192.png', tag: 'pending', lang: 'ar', dir: 'rtl' })).catch(() => {});
+  }
+
+  // سجل آخر يوم كان فيه مهام معلقة، ونبّه عند بداية يوم جديد أو قرب نهاية اليوم
+  function check() {
+    const today = localDay(new Date());
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem(PENDING)); } catch (e) {}
+    if (last && last.day < today && last.count) {
+      const body = `لم تكمل ${last.count} من مهامك: ${last.titles.join('، ')}`;
+      $('lateText').textContent = body;
+      $('lateBox').hidden = false;
+      systemNotify(body);
+    }
+    const todo = pendingNow();
+    localStorage.setItem(PENDING, JSON.stringify({ day: today, count: todo.length, titles: todo.slice(0, 3) }));
+    if (new Date().getHours() >= 21 && todo.length && localStorage.getItem(TOLD) !== today) {
+      localStorage.setItem(TOLD, today);
+      const body = `اليوم أوشك أن ينتهي، وبقي لك ${todo.length} من المهام`;
+      notify(body);
+      systemNotify(body);
+    }
+  }
+
+  // تذكير يومي في تقويم الهاتف، يعمل والتطبيق مغلق
+  function calendarUrl() {
+    const day = localDay(new Date()).replace(/-/g, '');
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('راجع مهامك في «مهامي»') +
+      '&details=' + encodeURIComponent(location.href.split('#')[0]) + `&dates=${day}T210000/${day}T211500&recur=` + encodeURIComponent('RRULE:FREQ=DAILY');
+  }
+
+  const box = document.createElement('div');
+  box.className = 'surface rounded-2xl p-3 text-sm';
+  box.id = 'lateBox';
+  box.hidden = true;
+  box.innerHTML = '<p id="lateText" class="font-bold"></p><button type="button" id="lateClose" class="btn-lite px-3 py-1.5 rounded-lg text-xs font-bold mt-2">حسناً</button>';
+  $('taskInput').closest('.surface').before(box);
+  $('lateClose').onclick = () => { box.hidden = true; };
+
+  const remind = document.createElement('div');
+  remind.className = 'flex flex-wrap gap-2';
+  remind.innerHTML = '<button type="button" id="allowNotify" class="btn-lite px-3 py-1.5 rounded-lg text-xs font-bold">🔔 فعّل الإشعارات</button>' +
+    `<a id="dailyRemind" target="_blank" rel="noopener" class="btn-lite px-3 py-1.5 rounded-lg text-xs font-bold">📅 تذكير يومي ٩ مساءً</a>`;
+  $('listsBar').before(remind);
+  $('dailyRemind').href = calendarUrl();
+  const allow = $('allowNotify');
+  allow.hidden = !('Notification' in window) || Notification.permission === 'granted';
+  allow.onclick = async () => {
+    const answer = await Notification.requestPermission();
+    allow.hidden = answer === 'granted';
+    notify(answer === 'granted' ? 'تم تفعيل الإشعارات' : 'لم يُسمح بالإشعارات');
+  };
+
+  // بعد انتهاء تحميل البيانات
+  setTimeout(() => { check(); setInterval(check, 60000); }, 5000);
+  document.addEventListener('visibilitychange', check);
 })();
 </script>
 </body>
