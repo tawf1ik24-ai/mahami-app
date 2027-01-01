@@ -1,0 +1,6 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<body style="font-family:sans-serif;padding:20px">
+<h3>تحويل مفتاح التوقيع إلى نص</h3><p>التحويل يتم على جهازك فقط، ولا يُرسل الملف لأي مكان.</p>
+<input type="file" id="f"><p><button id="c" style="padding:14px" disabled>نسخ النص</button></p><p id="m"></p>
+<script>var t='';f.onchange=function(){var r=new FileReader();r.onload=function(){t=r.result.split(',')[1];c.disabled=false;m.textContent='جاهز للنسخ'};r.readAsDataURL(f.files[0])};
+c.onclick=function(){navigator.clipboard.writeText(t).then(function(){m.textContent='تم النسخ'})}</script></body></html>

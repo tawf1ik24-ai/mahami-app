@@ -311,7 +311,6 @@ header.surface{border-bottom:3px double #b8903f!important}
 #bottomNav .nav-tab.active{box-shadow:inset 0 3px 0 #b8903f}
 .lib-icon{border-radius:22px 22px 6px 6px;border:1px solid #b8903f}
 </style>
-<style>.rec{background:#dc2626!important;color:#fff!important}#lateBox{border-inline-start:4px solid #f59e0b}#lateBox[hidden],#allowNotify[hidden]{display:none}#taskInput{min-width:0}</style>
 </head>
 <body class="min-h-screen flex flex-col">
 <div id="splash" onclick="this.remove()" style="position:fixed;inset:0;z-index:999;background:#14463c;color:#fbf3e0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center">
@@ -343,6 +342,7 @@ header.surface{border-bottom:3px double #b8903f!important}
         <button id="menuBtn" class="btn-lite px-3 py-2 rounded-xl text-xl leading-none" aria-label="القائمة" aria-expanded="false">☰</button>
         <div id="topMenu" class="surface" hidden>
           <button id="installBtn" class="btn-lite rounded-xl text-xs font-bold" style="order:7;padding:10px 12px" hidden>📲 تثبيت التطبيق</button>
+          <button id="widgetBtn" class="btn-lite rounded-xl text-xs font-bold" style="order:7;padding:10px 12px" hidden>🧩 تحديث الويدجت</button>
           <button id="tourBtn" class="btn-lite rounded-xl text-xs font-semibold" style="order:8">❔ <span>كيف أستخدم التطبيق؟</span></button>
           <a href="privacy.html" class="btn-lite rounded-xl text-xs font-semibold" style="padding:10px 12px">🔒 سياسة الخصوصية</a>
           <button id="deleteAccountBtn" class="btn-lite rounded-xl text-xs font-bold text-red-500" style="order:9" hidden>🗑️ حذف حسابي وبياناتي</button>
@@ -2116,8 +2116,8 @@ header.surface{border-bottom:3px double #b8903f!important}
     // الجولة التعريفية
     const SLIDES = [
       ['أهلاً بك في «مهامي»', 'ترحيب يتجدد بالتاريخين ودعاء اليوم، ونسبة إنجازك أمامك.'],
-      ['رتّب مهامك', 'أضف مهمة بالكتابة أو بصوتك 🎤، واضغط «تم»، واسحب ⠿ للترتيب، و🔁 لتتجدد كل يوم.'],
-      ['ملاحظات وتذكير', 'سجّل ملاحظة بصوتك 🎤، وحدد موعداً وأضفه إلى تقويم هاتفك.'],
+      ['رتّب مهامك', 'مهامك مرقمة بترتيب إضافتها. اضغط «تم»، واسحب ⠿ للترتيب، و🔁 لتتجدد كل يوم.'],
+      ['ملاحظات وتذكير', 'ثبّت ما يهمك، وحدد موعداً وأضفه إلى تقويم هاتفك.'],
       ['جداولك', 'اكتب في الخانات، وكبّر بإصبعين، وصدّر صورة أو PDF.'],
       ['مكتبتك', 'قسم لكل من الكتب والأفلام والمسلسلات، مع حالة كل عمل والكاتب.'],
       ['القائمة ☰', 'سجّل بحساب Google لتحفظ بياناتك، وغيّر الألوان، وأعد هذه الجولة متى شئت.']
@@ -2196,42 +2196,13 @@ header.surface{border-bottom:3px double #b8903f!important}
 
   try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('mahami_cover_') === 0) localStorage.removeItem(k); }); } catch (e) {}
   function norm(s) { return String(s || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase(); }
-  function same(found, title) { var a = ' ' + norm(found) + ' ', b = ' ' + norm(title) + ' '; return a.indexOf(b) === 0; }
-  // الكتب: أغلفة من قواعد الكتب فقط، والأقرب لاسم الكتاب أولاً
-  var down = 0, exact = false;
-  function words(s) { return norm(s).split(' ').map(function (w) { return w.replace(/^ال(?=..)/, ''); }); }
-  // كل كلمات الاسم الأقصر موجودة في الآخر (العنوان الفرعي أو «ال» لا يمنعان المطابقة)
-  function close_(found, title) {
-    var a = words(found), b = words(title);
-    var small = a.length < b.length ? a : b, big = small === a ? b : a;
-    return small.join('') !== '' && (small.length > 1 || small === b || big.length < 3) && small.every(function (w) { return big.indexOf(w) > -1; });
-  }
-  function ask(u) { return json(u).then(function (d) { if (!d) down++; return d || {}; }); }
-  function google(q) {
-    var u = 'https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=20&q=' + encodeURIComponent(q);
-    // بمفتاح المشروع أولاً، وإن لم يُفعّل بعد فبدونه
-    return json(u + '&key=' + firebaseConfig.apiKey).then(function (d) { return d || ask(u); }).then(function (d) {
-      return (d.items || []).map(function (x) { return x.volumeInfo; })
-        .filter(function (v) { return v.imageLinks && v.imageLinks.thumbnail; })
-        .map(function (v) { return { t: v.title, u: v.imageLinks.thumbnail.replace('http:', 'https:').replace('&edge=curl', '') }; });
-    });
-  }
-  function openLibrary(q) {
-    return ask('https://openlibrary.org/search.json?limit=20&fields=title,cover_i&q=' + encodeURIComponent(q)).then(function (d) {
-      return (d.docs || []).filter(function (x) { return x.cover_i; })
-        .map(function (x) { return { t: x.title, u: 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg' }; });
-    });
-  }
-  function books(title, author) {
-    down = 0;
-    var full = title + (author ? ' ' + author : '');
-    var jobs = [google('intitle:"' + title + '"'), google(full), openLibrary(full)];
-    if (author) jobs.push(openLibrary(title));
-    return Promise.all(jobs).then(function (r) {
-      var all = [].concat.apply([], r);
-      var good = all.filter(function (x) { return close_(x.t, title); });
-      exact = good.length > 0;
-      return (exact ? good : all).map(function (x) { return x.u; });
+  function same(found, title) { var a = ' ' + norm(found) + ' ', b = ' ' + norm(title) + ' '; return a.indexOf(b) >= 0; }
+  function google(title, author) {
+    var q = 'intitle:"' + title + '"';
+    return json('https://www.googleapis.com/books/v1/volumes?maxResults=10&q=' + encodeURIComponent(q)).then(function (d) {
+      return ((d && d.items) || []).map(function (x) { return x.volumeInfo; })
+        .filter(function (v) { return v.imageLinks && same(v.title, title); })
+        .map(function (v) { return v.imageLinks.thumbnail.replace('http:', 'https:').replace('&edge=curl', ''); });
     });
   }
   function wiki(lang, q, title) {
@@ -2243,12 +2214,17 @@ header.surface{border-bottom:3px double #b8903f!important}
   }
   function search(type, title, author) {
     var q = encodeURIComponent(title), jobs = [];
-    if (type === 'book') return books(title, author);
+    if (type === 'book') {
+      jobs.push(google(title, author));
+      jobs.push(json('https://openlibrary.org/search.json?limit=20&fields=cover_i,title&title=' + q)
+        .then(function (d) { return ((d && d.docs) || []).filter(function (x) { return x.cover_i && same(x.title, title); }).map(function (x) { return 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-M.jpg'; }); }));
+    }
     if (type === 'series') {
       jobs.push(json('https://api.tvmaze.com/search/shows?q=' + q)
         .then(function (d) { return (d || []).slice(0, 6).map(function (x) { return x.show.image && x.show.image.medium; }).filter(Boolean); }));
     }
-    var word = { movie: ['فيلم', 'film'], series: ['مسلسل', 'TV series'] }[type];
+    if (type === 'book') return Promise.all(jobs).then(function (r) { return [].concat.apply([], r); });
+    var word = { book: ['رواية', 'novel'], movie: ['فيلم', 'film'], series: ['مسلسل', 'TV series'] }[type];
     jobs.push(wiki('ar', title + ' ' + word[0], title), wiki('en', title + ' ' + word[1], title), wiki('ar', title + ' ' + (author || ''), title));
     return Promise.all(jobs).then(function (r) { return [].concat.apply([], r); });
   }
@@ -2290,8 +2266,13 @@ header.surface{border-bottom:3px double #b8903f!important}
     var msg = el('p', box, '', 'جارٍ البحث...');
     var list = el('div', box, 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0');
     var web = el('a', box, 'display:block;margin:6px 0;text-decoration:underline', '🌐 ابحث في صور Google');
-    web.href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(it.title + ' ' + (it.author || '') + ' غلاف');
+    web.href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(it.title + ' ' + (it.author || '') + (it.type === 'book' ? ' غلاف كتاب' : ' بوستر'));
     web.target = '_blank'; web.rel = 'noopener';
+    if (it.type === 'book') {
+      var gr = el('a', box, 'display:block;margin:6px 0;text-decoration:underline', '📖 ابحث في Goodreads');
+      gr.href = 'https://www.goodreads.com/search?q=' + encodeURIComponent(it.title);
+      gr.target = '_blank'; gr.rel = 'noopener';
+    }
     var pick = el('label', box, 'display:block;margin:6px 0;padding:9px;text-align:center', '📁 اختيار صورة محفوظة');
     pick.className = 'btn-lite';
     var input = el('input', pick, 'display:none');
@@ -2307,10 +2288,7 @@ header.surface{border-bottom:3px double #b8903f!important}
     search(it.type, it.title, it.author).then(function (urls) {
       if (panel !== mine) return;
       urls = urls.filter(function (u, i) { return urls.indexOf(u) === i; }).slice(0, 12);
-      msg.textContent = urls.length
-        ? (it.type === 'book' && !exact ? 'لم أجد عنواناً مطابقاً، وهذه أقرب الأغلفة. اضغط المناسب' : 'اضغط على الصورة، فتوضع على العمل مباشرة')
-        : it.type === 'book' && down ? 'خدمة البحث لم تستجب الآن. حاول بعد قليل، أو استخدم صور Google.'
-        : 'لم أجد صورة لهذا العمل في قواعد البيانات. ابحث في صور Google، واحفظ الصورة ثم اخترها من هنا.';
+      msg.textContent = urls.length ? 'اضغط على الصورة، فتوضع على العمل مباشرة' : 'لم أجد صورًا. جرّب صور Google، واحفظ الصورة ثم اخترها من هنا.';
       urls.forEach(function (url) {
         var img = el('img', list, 'width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer');
         img.alt = 'صورة مقترحة'; img.src = url;
@@ -2399,145 +2377,16 @@ header.surface{border-bottom:3px double #b8903f!important}
 })();
 </script>
 <script>
-// ===== الإدخال الصوتي وتذكير المهام غير المكتملة =====
+/* إرسال المهام المتبقية إلى ويدجت أندرويد */
 (function () {
-  const $ = id => document.getElementById(id);
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let active = null;
-
-  // يستمع مرة واحدة ويعيد النص بالعربية
-  // بلا إنترنت: نفتح لوحة المفاتيح لتستخدم ميكروفونها
-  function useKeyboard(id) {
-    $(id).focus();
-    notify('اضغط ميكروفون لوحة المفاتيح 🎤 وتكلّم');
-  }
-
-  function listen(button, done, fallback) {
-    if (active) return active.stop();
-    if (!SR || !navigator.onLine) return fallback();
-    const r = new SR(), label = button.textContent;
-    let text = '', failed = false, ended = false, timer = 0;
-    r.lang = 'ar-EG';
-    r.continuous = false;
-    r.interimResults = true;
-    r.onresult = e => {
-      text = Array.from(e.results).map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
-      notify(text);
-    };
-    r.onerror = e => {
-      if (e.error === 'no-speech') notify('لم أسمع صوتاً، قرّب الهاتف وحاول ثانية');
-      else if (e.error !== 'aborted') failed = true;
-    };
-    // ينتهي مرة واحدة فقط، حتى لو لم يرسل المتصفح أي رد
-    const finish = () => {
-      if (ended) return;
-      ended = true;
-      clearTimeout(timer);
-      active = null;
-      button.textContent = label;
-      button.classList.remove('rec');
-      if (text) done(text);
-      else if (failed) fallback();
-    };
-    r.onend = finish;
-    const giveUp = () => { failed = failed || !text; try { r.abort(); } catch (e) {} finish(); };
-    active = { stop: () => { try { r.stop(); } catch (e) {} setTimeout(finish, 1500); } };
-    button.textContent = '⏹ أستمع...';
-    button.classList.add('rec');
-    timer = setTimeout(giveUp, 10000);
-    try { r.start(); } catch (e) { giveUp(); }
-  }
-
-  function makeButton(id, text, title) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.id = id; b.textContent = text; b.setAttribute('aria-label', title);
-    b.className = 'btn-lite px-3 py-2 rounded-xl text-sm font-bold shrink-0';
-    return b;
-  }
-
-  // المهام: يكتب الكلام في الخانة لتراجعه ثم تضغط «إضافة»
-  const mic = makeButton('taskMic', '🎤', 'أدخل المهمة بصوتك');
-  $('addTaskBtn').before(mic);
-  mic.onclick = () => listen(mic, text => {
-    const input = $('taskInput');
-    input.value = (input.value.trim() + ' ' + text).trim();
-    input.focus();
-    notify('راجع النص ثم اضغط «إضافة»');
-  }, () => useKeyboard('taskInput'));
-
-  // ملاحظة سريعة: تُحفظ مباشرة ثم تعدّلها متى شئت
-  const quick = makeButton('noteMic', '🎤 ملاحظة صوتية', 'سجّل ملاحظة سريعة بصوتك');
-  $('openNoteModalBtn').before(quick);
-  quick.onclick = () => listen(quick, text => {
-    const words = text.split(' ');
-    const title = words.slice(0, 5).join(' ') + (words.length > 5 ? '…' : '');
-    db.notes.unshift({ id: 'n_' + Date.now(), title, body: text, tag: 'صوتية', reminder: '', color: 'amber', pinned: false });
-    save();
-    notify('حُفظت الملاحظة، ويمكنك تعديلها');
-  }, () => { openNoteModal(null); useKeyboard('noteBodyInput'); });
-
-  // ---------- المهام غير المكتملة ----------
-  const PENDING = 'mahami_pending', TOLD = 'mahami_told';
-  const pendingNow = () => db.lists.reduce((all, l) => all.concat(l.todo), []);
-
-  function systemNotify(body) {
-    if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
-    navigator.serviceWorker.ready.then(reg => reg.showNotification('مهامي', { body, icon: 'icon-192.png', tag: 'pending', lang: 'ar', dir: 'rtl' })).catch(() => {});
-  }
-
-  // سجل آخر يوم كان فيه مهام معلقة، ونبّه عند بداية يوم جديد أو قرب نهاية اليوم
-  function check() {
-    const today = localDay(new Date());
-    let last = null;
-    try { last = JSON.parse(localStorage.getItem(PENDING)); } catch (e) {}
-    if (last && last.day < today && last.count) {
-      const body = `لم تكمل ${last.count} من مهامك: ${last.titles.join('، ')}`;
-      $('lateText').textContent = body;
-      $('lateBox').hidden = false;
-      systemNotify(body);
-    }
-    const todo = pendingNow();
-    localStorage.setItem(PENDING, JSON.stringify({ day: today, count: todo.length, titles: todo.slice(0, 3) }));
-    if (new Date().getHours() >= 21 && todo.length && localStorage.getItem(TOLD) !== today) {
-      localStorage.setItem(TOLD, today);
-      const body = `اليوم أوشك أن ينتهي، وبقي لك ${todo.length} من المهام`;
-      notify(body);
-      systemNotify(body);
-    }
-  }
-
-  // تذكير يومي في تقويم الهاتف، يعمل والتطبيق مغلق
-  function calendarUrl() {
-    const day = localDay(new Date()).replace(/-/g, '');
-    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('راجع مهامك في «مهامي»') +
-      '&details=' + encodeURIComponent(location.href.split('#')[0]) + `&dates=${day}T210000/${day}T211500&recur=` + encodeURIComponent('RRULE:FREQ=DAILY');
-  }
-
-  const box = document.createElement('div');
-  box.className = 'surface rounded-2xl p-3 text-sm';
-  box.id = 'lateBox';
-  box.hidden = true;
-  box.innerHTML = '<p id="lateText" class="font-bold"></p><button type="button" id="lateClose" class="btn-lite px-3 py-1.5 rounded-lg text-xs font-bold mt-2">حسناً</button>';
-  $('taskInput').closest('.surface').before(box);
-  $('lateClose').onclick = () => { box.hidden = true; };
-
-  const remind = document.createElement('div');
-  remind.className = 'flex flex-wrap gap-2';
-  remind.innerHTML = '<button type="button" id="allowNotify" class="btn-lite px-3 py-1.5 rounded-lg text-xs font-bold">🔔 فعّل الإشعارات</button>' +
-    `<a id="dailyRemind" target="_blank" rel="noopener" class="btn-lite px-3 py-1.5 rounded-lg text-xs font-bold">📅 تذكير يومي ٩ مساءً</a>`;
-  $('listsBar').before(remind);
-  $('dailyRemind').href = calendarUrl();
-  const allow = $('allowNotify');
-  allow.hidden = !('Notification' in window) || Notification.permission === 'granted';
-  allow.onclick = async () => {
-    const answer = await Notification.requestPermission();
-    allow.hidden = answer === 'granted';
-    notify(answer === 'granted' ? 'تم تفعيل الإشعارات' : 'لم يُسمح بالإشعارات');
+  var b = document.getElementById('widgetBtn');
+  if (!/Android/.test(navigator.userAgent)) return;
+  b.hidden = false;
+  b.onclick = function () {
+    var l = db.lists.find(function (x) { return x.id === db.activeList; }) || db.lists[0];
+    var text = l.todo.slice(0, 10).map(function (t) { return '• ' + String(t).slice(0, 60); }).join('\n') || 'لا توجد مهام متبقية';
+    location.href = 'intent://widget?d=' + encodeURIComponent(l.name + '\n' + text) + '#Intent;scheme=mahami;package=com.tawfik.mahami;end';
   };
-
-  // بعد انتهاء تحميل البيانات
-  setTimeout(() => { check(); setInterval(check, 60000); }, 5000);
-  document.addEventListener('visibilitychange', check);
 })();
 </script>
 </body>
