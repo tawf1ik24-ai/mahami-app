@@ -2416,7 +2416,7 @@ header.surface{border-bottom:3px double #b8903f!important}
     if (active) return active.stop();
     if (!SR || !navigator.onLine) return fallback();
     const r = new SR(), label = button.textContent;
-    let text = '';
+    let text = '', failed = false, ended = false, timer = 0;
     r.lang = 'ar-EG';
     r.continuous = false;
     r.interimResults = true;
@@ -2424,19 +2424,28 @@ header.surface{border-bottom:3px double #b8903f!important}
       text = Array.from(e.results).map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
       notify(text);
     };
-    r.onerror = e => notify(
-      e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'اسمح للتطبيق باستخدام الميكروفون' :
-      e.error === 'no-speech' ? 'لم أسمع صوتاً، قرّب الهاتف وحاول ثانية' : 'تعذر التعرف على الصوت، حاول ثانية');
-    r.onend = () => {
+    r.onerror = e => {
+      if (e.error === 'no-speech') notify('لم أسمع صوتاً، قرّب الهاتف وحاول ثانية');
+      else if (e.error !== 'aborted') failed = true;
+    };
+    // ينتهي مرة واحدة فقط، حتى لو لم يرسل المتصفح أي رد
+    const finish = () => {
+      if (ended) return;
+      ended = true;
+      clearTimeout(timer);
       active = null;
       button.textContent = label;
       button.classList.remove('rec');
       if (text) done(text);
+      else if (failed) fallback();
     };
-    active = r;
+    r.onend = finish;
+    const giveUp = () => { failed = failed || !text; try { r.abort(); } catch (e) {} finish(); };
+    active = { stop: () => { try { r.stop(); } catch (e) {} setTimeout(finish, 1500); } };
     button.textContent = '⏹ أستمع...';
     button.classList.add('rec');
-    try { r.start(); } catch (e) { r.onend(); }
+    timer = setTimeout(giveUp, 10000);
+    try { r.start(); } catch (e) { giveUp(); }
   }
 
   function makeButton(id, text, title) {
