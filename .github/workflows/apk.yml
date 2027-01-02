@@ -15,7 +15,7 @@ jobs:
         with: { gradle-version: '8.7' }
       - name: Create project
         run: |
-          mkdir -p p/app/src/main/java/com/tawfik/mahami p/app/src/main/res/{layout,xml,mipmap-xxxhdpi,values}
+          mkdir -p p/app/src/main/java/com/tawfik/mahami p/app/src/main/res/{drawable,layout,xml,mipmap-xxxhdpi,values}
           cp icon-512.png p/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           cd p
           cat > settings.gradle <<'X'
@@ -30,7 +30,7 @@ jobs:
           android {
             namespace 'com.tawfik.mahami'
             compileSdk 35
-            defaultConfig { applicationId 'com.tawfik.mahami'; minSdk 21; targetSdk 35; versionCode 10; versionName '1.1' }
+            defaultConfig { applicationId 'com.tawfik.mahami'; minSdk 21; targetSdk 35; versionCode 11; versionName '1.2' }
             signingConfigs { release {
               storeFile file('../../key.jks'); storePassword System.getenv('STORE_PASSWORD')
               keyAlias System.getenv('KEY_ALIAS'); keyPassword System.getenv('KEY_PASSWORD') } }
@@ -55,6 +55,14 @@ jobs:
                 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
                 <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasks"/>
               </receiver>
+                <receiver android:name=".LibraryWidget" android:exported="true" android:label="مهامي - المكتبة">
+                  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasks"/>
+                </receiver>
+                <receiver android:name=".TableWidget" android:exported="true" android:label="مهامي - الجدول">
+                  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasks"/>
+                </receiver>
             </application>
           </manifest>
           X
@@ -64,10 +72,14 @@ jobs:
           cat > app/src/main/res/xml/tasks.xml <<'X'
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="180dp" android:minHeight="110dp" android:resizeMode="horizontal|vertical" android:initialLayout="@layout/widget" android:updatePeriodMillis="0"/>
           X
+          cat > app/src/main/res/drawable/bg.xml <<'X'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#14463c"/><corners android:radius="22dp"/><stroke android:width="2dp" android:color="#d9b463"/></shape>
+          X
           cat > app/src/main/res/layout/widget.xml <<'X'
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp" android:background="#14463c" android:layoutDirection="rtl">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="مهامي" android:textColor="#e8c878" android:textSize="18sp" android:textStyle="bold"/>
-            <TextView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:textColor="#fbf3e0" android:textSize="15sp" android:lineSpacingExtra="4dp" android:text="افتح التطبيق ثم اضغط: تحديث الويدجت"/>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp" android:background="@drawable/bg" android:layoutDirection="rtl">
+            <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#e8c878" android:textSize="18sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/date" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#c9bd9b" android:textSize="12sp" android:paddingBottom="6dp"/>
+            <TextView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:textColor="#fbf3e0" android:textSize="16sp" android:lineSpacingExtra="4dp" android:text="افتح التطبيق ثم اضغط: تحديث الويدجت"/>
           </LinearLayout>
           X
           cat > app/src/main/java/com/tawfik/mahami/TasksWidget.java <<'X'
@@ -78,9 +90,14 @@ jobs:
           import android.os.Build;
           import android.widget.RemoteViews;
           public class TasksWidget extends AppWidgetProvider {
+            String key() { return "t"; }
+            String title() { return "مهامي - المهام"; }
             @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-              String text = c.getSharedPreferences("w", 0).getString("tasks", null);
+              SharedPreferences p = c.getSharedPreferences("w", 0);
+              String text = p.getString(key(), null);
               RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+              v.setTextViewText(R.id.title, title());
+              v.setTextViewText(R.id.date, p.getString("h", ""));
               if (text != null) v.setTextViewText(R.id.list, text);
               int flags = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
               Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
@@ -89,22 +106,45 @@ jobs:
             }
           }
           X
+          cat > app/src/main/java/com/tawfik/mahami/LibraryWidget.java <<'X'
+          package com.tawfik.mahami;
+          public class LibraryWidget extends TasksWidget {
+            @Override String key() { return "l"; }
+            @Override String title() { return "مهامي - المكتبة"; }
+          }
+          X
+          cat > app/src/main/java/com/tawfik/mahami/TableWidget.java <<'X'
+          package com.tawfik.mahami;
+          public class TableWidget extends TasksWidget {
+            @Override String key() { return "g"; }
+            @Override String title() { return "مهامي - الجدول"; }
+          }
+          X
           cat > app/src/main/java/com/tawfik/mahami/SaveActivity.java <<'X'
           package com.tawfik.mahami;
           import android.app.Activity;
           import android.appwidget.AppWidgetManager;
-          import android.content.ComponentName;
+          import android.content.*;
+          import android.net.Uri;
           import android.os.Bundle;
           import android.widget.Toast;
           public class SaveActivity extends Activity {
             @Override protected void onCreate(Bundle b) {
               super.onCreate(b);
-              String d = getIntent().getData() == null ? null : getIntent().getData().getQueryParameter("d");
-              if (d != null) {
-                getSharedPreferences("w", 0).edit().putString("tasks", d.substring(0, Math.min(d.length(), 2000))).apply();
+              Uri u = getIntent().getData();
+              if (u != null) {
+                SharedPreferences.Editor e = getSharedPreferences("w", 0).edit();
+                for (String k : new String[] {"t", "l", "g", "h"}) {
+                  String d = u.getQueryParameter(k);
+                  if (d != null) e.putString(k, d.substring(0, Math.min(d.length(), 2000)));
+                }
+                e.commit();
                 AppWidgetManager m = AppWidgetManager.getInstance(this);
-                new TasksWidget().onUpdate(this, m, m.getAppWidgetIds(new ComponentName(this, TasksWidget.class)));
-                Toast.makeText(this, "تم تحديث الويدجت", Toast.LENGTH_SHORT).show();
+                for (TasksWidget w : new TasksWidget[] {new TasksWidget(), new LibraryWidget(), new TableWidget()}) {
+                  int[] ids = m.getAppWidgetIds(new ComponentName(this, w.getClass()));
+                  if (ids.length > 0) w.onUpdate(this, m, ids);
+                }
+                if (u.getQueryParameter("q") == null) Toast.makeText(this, "تم تحديث الويدجت", Toast.LENGTH_SHORT).show();
               }
               finish();
             }
