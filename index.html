@@ -2377,16 +2377,45 @@ header.surface{border-bottom:3px double #b8903f!important}
 })();
 </script>
 <script>
-/* إرسال المهام المتبقية إلى ويدجت أندرويد */
+/* ويدجت أندرويد: المهام والمكتبة والجدول */
 (function () {
-  var b = document.getElementById('widgetBtn');
   if (!/Android/.test(navigator.userAgent)) return;
+  var b = document.getElementById('widgetBtn');
+  var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var set = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  function add(label, fn) {
+    var x = document.createElement('button');
+    x.className = b.className; x.style.cssText = b.style.cssText; x.textContent = label;
+    x.onclick = function () { fn(x); };
+    b.parentNode.insertBefore(x, b.nextSibling);
+    return x;
+  }
+  function cut(s, n) { return String(s == null ? '' : s).slice(0, n); }
+  function send(quiet) {
+    var l = db.lists.find(function (x) { return x.id === get('mahami_wlist'); }) || db.lists[0];
+    var t = l.name + '\n' + (l.todo.slice(0, 15).map(function (s, i) { return (i + 1) + '. ' + cut(s, 45); }).join('\n') || 'لا توجد مهام متبقية');
+    var count = function (k) { return db.library.filter(function (x) { return x.type === k; }).length; };
+    var lib = '📚 ' + count('book') + '   🎬 ' + count('movie') + '   📺 ' + count('series') + '\n' +
+      db.library.filter(function (x) { return x.status !== 'completed'; }).slice(0, 8).map(function (x) { return '• ' + cut(x.title, 40); }).join('\n');
+    var g = db.tables.find(function (x) { return x.id === db.activeTable; }) || db.tables[0];
+    var tab = g ? [g.name, g.headers.join(' | ')].concat(g.rows.slice(0, 8).map(function (r) { return r.join(' | '); })).map(function (s) { return cut(s, 60); }).join('\n') : 'لا يوجد جدول';
+    var d = new Date(Date.now() + (db.appearance.hijriAdjust || 0) * 86400000);
+    var date = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+    var e = encodeURIComponent;
+    location.href = 'intent://widget?t=' + e(t) + '&l=' + e(lib) + '&g=' + e(tab) + '&h=' + e(date) + (quiet ? '&q=1' : '') + '#Intent;scheme=mahami;package=com.tawfik.mahami;end';
+  }
   b.hidden = false;
-  b.onclick = function () {
-    var l = db.lists.find(function (x) { return x.id === db.activeList; }) || db.lists[0];
-    var text = l.todo.slice(0, 10).map(function (t) { return '• ' + String(t).slice(0, 60); }).join('\n') || 'لا توجد مهام متبقية';
-    location.href = 'intent://widget?d=' + encodeURIComponent(l.name + '\n' + text) + '#Intent;scheme=mahami;package=com.tawfik.mahami;end';
-  };
+  b.onclick = function () { send(false); };
+  add('📌 اعرض هذه القائمة في الويدجت', function () { set('mahami_wlist', db.activeList); send(false); });
+  function label() { return get('mahami_wauto') ? '🔁 التحديث التلقائي: يعمل' : '🔁 التحديث التلقائي: متوقف'; }
+  add(label(), function (x) { set('mahami_wauto', get('mahami_wauto') ? '' : '1'); x.textContent = label(); });
+  /* يرسل فقط بعد ضغطة تغيّر البيانات */
+  document.addEventListener('click', function (ev) {
+    if (!get('mahami_wauto') || document.referrer.indexOf('android-app://') !== 0 && !matchMedia('(display-mode: standalone)').matches) return;
+    if (!ev.target.closest('[data-task-action], #confirmModal button, [data-lib-action="toggle"]')) return;
+    var before = JSON.stringify(db);
+    setTimeout(function () { if (JSON.stringify(db) !== before) send(true); }, 60);
+  }, true);
 })();
 </script>
 </body>
